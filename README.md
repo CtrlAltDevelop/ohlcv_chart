@@ -3,7 +3,11 @@
 [![pub package](https://img.shields.io/pub/v/ohlcv_chart.svg)](https://pub.dev/packages/ohlcv_chart)
 [![pub points](https://img.shields.io/pub/points/ohlcv_chart)](https://pub.dev/packages/ohlcv_chart/score)
 [![CI](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/blob/main/LICENSE)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/blob/main/LICENSE)
+[![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.44-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/ohlcv_chart/)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/ohlcv_chart)](https://github.com/CtrlAltDevelop/ohlcv_chart/commits)
 
 Candlestick charts for Flutter, with indicators, drawing tools and a library of
 other chart types. Pure `CustomPainter` — no WebView, no JavaScript bridge.
@@ -61,7 +65,7 @@ KChartWidget(
 );
 ```
 
-The [example app](example/) demonstrates every option in the package.
+The [example app](example/) demonstrates every option in the package. Try it live at [ctrlaltdevelop.github.io/ohlcv_chart](https://ctrlaltdevelop.github.io/ohlcv_chart/).
 
 ## Charts
 
@@ -158,6 +162,6 @@ on the [repository](https://github.com/CtrlAltDevelop/ohlcv_chart) or a like on
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE). The rendering core is
+Released under the AGPL-3.0 License. See [LICENSE](LICENSE). The rendering core is
 derived from the open-source `k_chart` package and has since been substantially
 extended.

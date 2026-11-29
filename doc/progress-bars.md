@@ -32,6 +32,12 @@ The chart fills the width it is given. In a box with no height it takes
 A value past `total` fills the bar and no more; a value that is not a number,
 or a `total` of zero or less, fills nothing.
 
+## Finished rows
+
+Set `completeColor` and any row whose `value` has reached its `total` is filled
+in that colour; `ProgressItem.isComplete` is the test. A row's own `color`
+still wins.
+
 ## Shapes
 
 | `ProgressShape` | Look |

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 
 import '../renderer/text_painter_cache.dart';
@@ -1035,7 +1036,40 @@ class SeriesChartPainter extends CustomPainter {
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
 
   @override
-  bool shouldRepaint(SeriesChartPainter oldDelegate) => true;
+  bool shouldRepaint(SeriesChartPainter oldDelegate) =>
+      !identical(oldDelegate.series, series) ||
+      !identical(oldDelegate.xAxis, xAxis) ||
+      !identical(oldDelegate.yAxis, yAxis) ||
+      !identical(oldDelegate.grid, grid) ||
+      oldDelegate.border != border ||
+      !identical(oldDelegate.referenceLines, referenceLines) ||
+      !identical(oldDelegate.bands, bands) ||
+      !identical(oldDelegate.betweenFills, betweenFills) ||
+      oldDelegate.backgroundColor != backgroundColor ||
+      oldDelegate.clipToPlot != clipToPlot ||
+      !identical(oldDelegate.textCache, textCache) ||
+      !_sameGeometry(oldDelegate.geometry, geometry) ||
+      !_sameValues(oldDelegate.values, values);
+
+  static bool _sameGeometry(SeriesGeometry a, SeriesGeometry b) =>
+      a.size == b.size &&
+      a.plot == b.plot &&
+      a.orientation == b.orientation &&
+      a.viewport.minX == b.viewport.minX &&
+      a.viewport.maxX == b.viewport.maxX &&
+      a.viewport.minY == b.viewport.minY &&
+      a.viewport.maxY == b.viewport.maxY &&
+      a.viewport.yStep == b.viewport.yStep &&
+      listEquals(a.viewport.xTicks, b.viewport.xTicks) &&
+      listEquals(a.viewport.yTicks, b.viewport.yTicks);
+
+  static bool _sameValues(List<List<double?>> a, List<List<double?>> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!listEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
 }
 
 /// Paints [dot] at [centre], filled with [fallback] when it names no colour.

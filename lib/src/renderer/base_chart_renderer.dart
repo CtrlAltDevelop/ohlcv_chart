@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../corner_radius.dart';
+import 'text_painter_cache.dart';
 
 export '../chart_style.dart';
 
@@ -24,6 +25,7 @@ abstract class BaseChartRenderer<T> {
     this.legendBgColor,
     this.priceAxisGutter = 0.0,
     this.priceAxisGutterOnLeft = false,
+    this.textCache,
   }) : gridDashPattern = _validDash(gridDashPattern) {
     if (!maxValue.isFinite || !minValue.isFinite) {
       maxValue = 1;
@@ -242,6 +244,20 @@ abstract class BaseChartRenderer<T> {
 
   TextStyle getTextStyle(Color color) {
     return TextStyle(fontSize: 10.0, color: color);
+  }
+
+  /// Where laid-out labels are kept between frames, when the chart gave one.
+  final TextPainterCache? textCache;
+
+  /// [span] laid out: shared from [textCache] when there is one, else new.
+  /// Hand it back to [releaseText] when done painting it.
+  TextPainter layoutSpan(TextSpan span) =>
+      textCache?.getSpan(span) ??
+      (TextPainter(text: span, textDirection: TextDirection.ltr)..layout());
+
+  /// Lets go of a painter from [layoutSpan]; the cache keeps its own.
+  void releaseText(TextPainter tp) {
+    if (textCache == null) tp.dispose();
   }
 
   /// Paints an indicator legend at [offset] on a rounded, translucent pill, so

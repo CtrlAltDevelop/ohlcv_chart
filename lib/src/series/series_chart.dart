@@ -604,32 +604,39 @@ class _SeriesChartState extends State<SeriesChart>
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              // The plot sits in a layer of its own so that a touch moving
+              // across it repaints only the overlay above, not the series.
               Positioned.fill(
-                child: CustomPaint(
-                  painter: SeriesChartPainter(
-                    geometry: geometry,
-                    series: widget.series,
-                    values: values,
-                    xAxis: widget.xAxis,
-                    yAxis: widget.yAxis,
-                    grid: widget.grid,
-                    border: widget.border,
-                    referenceLines: widget.referenceLines,
-                    bands: widget.bands,
-                    betweenFills: widget.betweenFills,
-                    backgroundColor: widget.backgroundColor,
-                    clipToPlot: widget.clipToPlot,
-                    textCache: _text,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: SeriesChartPainter(
+                      geometry: geometry,
+                      series: widget.series,
+                      values: values,
+                      xAxis: widget.xAxis,
+                      yAxis: widget.yAxis,
+                      grid: widget.grid,
+                      border: widget.border,
+                      referenceLines: widget.referenceLines,
+                      bands: widget.bands,
+                      betweenFills: widget.betweenFills,
+                      backgroundColor: widget.backgroundColor,
+                      clipToPlot: widget.clipToPlot,
+                      textCache: _text,
+                    ),
                   ),
-                  foregroundPainter: details == null || touch == null
-                      ? null
-                      : SeriesOverlayPainter(
-                          geometry: geometry,
-                          details: details,
-                          touch: touch,
-                        ),
                 ),
               ),
+              if (details != null && touch != null)
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: SeriesOverlayPainter(
+                      geometry: geometry,
+                      details: details,
+                      touch: touch,
+                    ),
+                  ),
+                ),
               if (tooltipChild != null && details != null && tooltip != null)
                 Positioned.fill(
                   child: IgnorePointer(

@@ -284,18 +284,30 @@ class _TreemapChartState extends State<TreemapChart>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The tiles sit in a layer of their own, so moving across
+                  // them repaints only the hover border above.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: TreemapChartPainter(
-                        chart: widget,
-                        tiles: tiles,
-                        colorRange: _colorRange(),
-                        touched: touched,
-                        animation: t,
-                        textCache: _text,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: TreemapChartPainter(
+                          chart: widget,
+                          tiles: tiles,
+                          colorRange: _colorRange(),
+                          animation: t,
+                          textCache: _text,
+                        ),
                       ),
                     ),
                   ),
+                  if (touched != null)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: TreemapHoverPainter(
+                          chart: widget,
+                          touched: touched,
+                        ),
+                      ),
+                    ),
                   if (tooltip != null && details != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -385,7 +397,6 @@ class TreemapChartPainter extends CustomPainter {
     required this.chart,
     required this.tiles,
     required this.colorRange,
-    required this.touched,
     required this.animation,
     required this.textCache,
   });
@@ -393,7 +404,6 @@ class TreemapChartPainter extends CustomPainter {
   final TreemapChart chart;
   final List<TreemapTile> tiles;
   final (double, double) colorRange;
-  final TreemapTile? touched;
   final double animation;
   final TextPainterCache textCache;
 
@@ -424,22 +434,6 @@ class TreemapChartPainter extends CustomPainter {
       fill.color = _colorOf(tile);
       canvas.drawRRect(shape, fill);
       _paintLeafLabel(canvas, tile, rect);
-    }
-
-    final hover = chart.hoverBorder;
-    final at = touched;
-    if (at != null &&
-        hover != null &&
-        hover.style != BorderStyle.none &&
-        hover.width > 0) {
-      canvas.drawRRect(
-        roundedBox(at.rect.deflate(hover.width / 2), chart.radius),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = hover.width
-          ..color = hover.color
-          ..isAntiAlias = true,
-      );
     }
   }
 
@@ -525,6 +519,36 @@ class TreemapChartPainter extends CustomPainter {
       !identical(oldDelegate.chart, chart) ||
       !identical(oldDelegate.tiles, tiles) ||
       oldDelegate.colorRange != colorRange ||
-      !identical(oldDelegate.touched, touched) ||
       oldDelegate.animation != animation;
+}
+
+/// Paints the border round the touched tile of a [TreemapChart], over the
+/// layer [TreemapChartPainter] draws.
+class TreemapHoverPainter extends CustomPainter {
+  /// Creates the painter for the [touched] tile.
+  TreemapHoverPainter({required this.chart, required this.touched});
+
+  final TreemapChart chart;
+  final TreemapTile touched;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hover = chart.hoverBorder;
+    if (hover == null || hover.style == BorderStyle.none || hover.width <= 0) {
+      return;
+    }
+    canvas.drawRRect(
+      roundedBox(touched.rect.deflate(hover.width / 2), chart.radius),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hover.width
+        ..color = hover.color
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(TreemapHoverPainter oldDelegate) =>
+      !identical(oldDelegate.chart, chart) ||
+      !identical(oldDelegate.touched, touched);
 }

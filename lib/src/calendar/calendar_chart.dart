@@ -647,19 +647,31 @@ class _CalendarChartState extends State<CalendarChart>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The days sit in a layer of their own, so moving across
+                  // them repaints only the hover border above.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: CalendarChartPainter(
-                        chart: widget,
-                        layout: _layout,
-                        min: min,
-                        max: max,
-                        touched: cell?.date,
-                        animation: t,
-                        textCache: _text,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: CalendarChartPainter(
+                          chart: widget,
+                          layout: _layout,
+                          min: min,
+                          max: max,
+                          animation: t,
+                          textCache: _text,
+                        ),
                       ),
                     ),
                   ),
+                  if (cell != null)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: CalendarHoverPainter(
+                          chart: widget,
+                          touched: cell,
+                        ),
+                      ),
+                    ),
                   if (tooltip != null && cell != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -726,7 +738,6 @@ class CalendarChartPainter extends CustomPainter {
     required this.layout,
     required this.min,
     required this.max,
-    required this.touched,
     required this.animation,
     required this.textCache,
   });
@@ -735,7 +746,6 @@ class CalendarChartPainter extends CustomPainter {
   final CalendarLayout layout;
   final double min;
   final double max;
-  final DateTime? touched;
   final double animation;
   final TextPainterCache textCache;
 
@@ -764,25 +774,6 @@ class CalendarChartPainter extends CustomPainter {
 
     for (final month in layout.months) {
       _paintHeader(canvas, month);
-    }
-
-    final hover = chart.hoverBorder;
-    final at = touched;
-    if (at != null &&
-        hover != null &&
-        hover.style != BorderStyle.none &&
-        hover.width > 0) {
-      for (final cell in layout.cells) {
-        if (cell.date != at) continue;
-        canvas.drawRRect(
-          roundedBox(cell.rect.inflate(hover.width / 2), chart.cellRadius),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = hover.width
-            ..color = hover.color
-            ..isAntiAlias = true,
-        );
-      }
     }
   }
 
@@ -871,6 +862,36 @@ class CalendarChartPainter extends CustomPainter {
       !identical(oldDelegate.layout, layout) ||
       oldDelegate.min != min ||
       oldDelegate.max != max ||
-      oldDelegate.touched != touched ||
       oldDelegate.animation != animation;
+}
+
+/// Paints the border round the touched day of a [CalendarChart], over the
+/// layer [CalendarChartPainter] draws.
+class CalendarHoverPainter extends CustomPainter {
+  /// Creates the painter for the [touched] day.
+  CalendarHoverPainter({required this.chart, required this.touched});
+
+  final CalendarChart chart;
+  final CalendarCell touched;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hover = chart.hoverBorder;
+    if (hover == null || hover.style == BorderStyle.none || hover.width <= 0) {
+      return;
+    }
+    canvas.drawRRect(
+      roundedBox(touched.rect.inflate(hover.width / 2), chart.cellRadius),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hover.width
+        ..color = hover.color
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(CalendarHoverPainter oldDelegate) =>
+      !identical(oldDelegate.chart, chart) ||
+      oldDelegate.touched.rect != touched.rect;
 }

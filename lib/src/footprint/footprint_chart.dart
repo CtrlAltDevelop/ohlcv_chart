@@ -679,16 +679,28 @@ class _FootprintChartState extends State<FootprintChart> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The cells sit in a layer of their own, so moving across
+                  // them repaints only the hover border above.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: FootprintChartPainter(
-                        chart: widget,
-                        layout: _layout,
-                        touched: cell,
-                        textCache: _text,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: FootprintChartPainter(
+                          chart: widget,
+                          layout: _layout,
+                          textCache: _text,
+                        ),
                       ),
                     ),
                   ),
+                  if (cell != null)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: FootprintHoverPainter(
+                          chart: widget,
+                          touched: cell,
+                        ),
+                      ),
+                    ),
                   if (tooltip != null && cell != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -754,13 +766,11 @@ class FootprintChartPainter extends CustomPainter {
   FootprintChartPainter({
     required this.chart,
     required this.layout,
-    required this.touched,
     required this.textCache,
   });
 
   final FootprintChart chart;
   final FootprintLayout layout;
-  final FootprintCell? touched;
   final TextPainterCache textCache;
 
   @override
@@ -779,22 +789,6 @@ class FootprintChartPainter extends CustomPainter {
         _paintCell(canvas, cell);
       }
       if (chart.markPointOfControl) _paintPointOfControl(canvas, column);
-    }
-
-    final hover = chart.hoverBorder;
-    final cell = touched;
-    if (cell != null &&
-        hover != null &&
-        hover.style != BorderStyle.none &&
-        hover.width > 0) {
-      canvas.drawRect(
-        cell.rect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = hover.width
-          ..color = hover.color
-          ..isAntiAlias = true,
-      );
     }
   }
 
@@ -944,6 +938,35 @@ class FootprintChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(FootprintChartPainter oldDelegate) =>
       !identical(oldDelegate.chart, chart) ||
-      !identical(oldDelegate.layout, layout) ||
-      oldDelegate.touched != touched;
+      !identical(oldDelegate.layout, layout);
+}
+
+/// Paints the border round the touched cell of a [FootprintChart], over the
+/// layer [FootprintChartPainter] draws.
+class FootprintHoverPainter extends CustomPainter {
+  /// Creates the painter for the [touched] cell.
+  FootprintHoverPainter({required this.chart, required this.touched});
+
+  final FootprintChart chart;
+  final FootprintCell touched;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hover = chart.hoverBorder;
+    if (hover == null || hover.style == BorderStyle.none || hover.width <= 0) {
+      return;
+    }
+    canvas.drawRect(
+      touched.rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hover.width
+        ..color = hover.color
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(FootprintHoverPainter oldDelegate) =>
+      !identical(oldDelegate.chart, chart) || oldDelegate.touched != touched;
 }

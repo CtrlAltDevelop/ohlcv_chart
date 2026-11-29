@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -485,20 +485,33 @@ class _HeatmapChartState extends State<HeatmapChart>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The squares sit in a layer of their own, so moving across
+                  // them repaints only the hover border above.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: HeatmapChartPainter(
-                        chart: widget,
-                        layout: layout,
-                        cells: cells,
-                        minValue: min,
-                        maxValue: max,
-                        touched: touched,
-                        animation: t,
-                        textCache: _text,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: HeatmapChartPainter(
+                          chart: widget,
+                          layout: layout,
+                          cells: cells,
+                          minValue: min,
+                          maxValue: max,
+                          animation: t,
+                          textCache: _text,
+                        ),
                       ),
                     ),
                   ),
+                  if (touched != null)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: HeatmapHoverPainter(
+                          chart: widget,
+                          layout: layout,
+                          touched: touched,
+                        ),
+                      ),
+                    ),
                   if (tooltip != null && details != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -556,6 +569,49 @@ class _HeatmapTooltipLayout extends SingleChildLayoutDelegate {
       oldDelegate.anchor != anchor || oldDelegate.margin != margin;
 }
 
+/// Paints the border round the touched square of a [HeatmapChart], over the
+/// layer [HeatmapChartPainter] draws.
+class HeatmapHoverPainter extends CustomPainter {
+  /// Creates the painter for the [touched] column and row.
+  HeatmapHoverPainter({
+    required this.chart,
+    required this.layout,
+    required this.touched,
+  });
+
+  final HeatmapChart chart;
+  final HeatmapLayout layout;
+  final (int, int) touched;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hover = chart.hoverBorder;
+    if (hover == null || hover.style == BorderStyle.none || hover.width <= 0) {
+      return;
+    }
+    canvas.drawRRect(
+      roundedBox(
+        layout.cellRect(touched.$1, touched.$2).deflate(hover.width / 2),
+        chart.radius,
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hover.width
+        ..color = hover.color
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(HeatmapHoverPainter oldDelegate) =>
+      oldDelegate.touched != touched ||
+      !identical(oldDelegate.chart, chart) ||
+      oldDelegate.layout.grid != layout.grid ||
+      oldDelegate.layout.rows != layout.rows ||
+      oldDelegate.layout.columns != layout.columns ||
+      oldDelegate.layout.spacing != layout.spacing;
+}
+
 /// Paints a [HeatmapChart]: the squares, their labels and the axis labels.
 class HeatmapChartPainter extends CustomPainter {
   /// Creates the painter for [chart], laid out as [layout] says.
@@ -565,7 +621,6 @@ class HeatmapChartPainter extends CustomPainter {
     required this.cells,
     required this.minValue,
     required this.maxValue,
-    required this.touched,
     required this.animation,
     required this.textCache,
   });
@@ -575,7 +630,6 @@ class HeatmapChartPainter extends CustomPainter {
   final Map<(int, int), HeatmapCell> cells;
   final double minValue;
   final double maxValue;
-  final (int, int)? touched;
   final double animation;
   final TextPainterCache textCache;
 
@@ -628,25 +682,6 @@ class HeatmapChartPainter extends CustomPainter {
           ..isAntiAlias = true,
       );
     });
-
-    final at = touched;
-    final hover = chart.hoverBorder;
-    if (at != null &&
-        hover != null &&
-        hover.style != BorderStyle.none &&
-        hover.width > 0) {
-      canvas.drawRRect(
-        roundedBox(
-          layout.cellRect(at.$1, at.$2).deflate(hover.width / 2),
-          chart.radius,
-        ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = hover.width
-          ..color = hover.color
-          ..isAntiAlias = true,
-      );
-    }
 
     _paintCellLabels(canvas);
   }
@@ -741,7 +776,20 @@ class HeatmapChartPainter extends CustomPainter {
       : const Color(0xFFFFFFFF);
 
   @override
-  bool shouldRepaint(HeatmapChartPainter oldDelegate) => true;
+  bool shouldRepaint(HeatmapChartPainter oldDelegate) {
+    final a = oldDelegate.layout;
+    final b = layout;
+    return !identical(oldDelegate.chart, chart) ||
+        oldDelegate.minValue != minValue ||
+        oldDelegate.maxValue != maxValue ||
+        oldDelegate.animation != animation ||
+        !identical(oldDelegate.textCache, textCache) ||
+        a.grid != b.grid ||
+        a.rows != b.rows ||
+        a.columns != b.columns ||
+        a.spacing != b.spacing ||
+        !mapEquals(oldDelegate.cells, cells);
+  }
 }
 
 /// The key to a [HeatmapChart]'s colours: the scale as a bar, from the lowest

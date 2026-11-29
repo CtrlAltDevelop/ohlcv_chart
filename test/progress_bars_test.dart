@@ -22,6 +22,28 @@ void main() {
       expect(const ProgressItem(label: 'x', value: double.nan).fraction, 0);
     });
 
+    test('is complete only when the value has reached a usable total', () {
+      expect(_items[0].isComplete, isFalse);
+      expect(_items[1].isComplete, isTrue);
+      expect(const ProgressItem(label: 'x', value: 5, total: 0).isComplete,
+          isFalse);
+    });
+
+    test('a complete row takes completeColor unless it names its own', () {
+      const done = Color(0xFF00AA00);
+      const own = Color(0xFFAA0000);
+      const chart = ProgressBars(items: _items, completeColor: done);
+      expect(chart.fillColorOf(_items[0]), chart.color);
+      expect(chart.fillColorOf(_items[1]), done);
+      expect(
+        chart.fillColorOf(
+            const ProgressItem(label: 'x', value: 9, total: 9, color: own)),
+        own,
+      );
+      expect(const ProgressBars(items: _items).fillColorOf(_items[1]),
+          const ProgressBars(items: _items).color);
+    });
+
     test('the target sits on the same scale as the value', () {
       expect(_items[0].targetFraction, closeTo(0.6, 1e-9));
       expect(_items[2].targetFraction, isNull);
