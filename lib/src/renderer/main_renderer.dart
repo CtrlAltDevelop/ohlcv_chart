@@ -59,6 +59,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
     this.secondaryGutter = 0.0,
     super.priceAxisGutter = 0.0,
     super.priceAxisGutterOnLeft = false,
+    super.textCache,
   }) : super(
          chartRect: mainRect,
          maxValue: maxValue,
@@ -261,10 +262,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
     var row = startRow;
     for (final spans in rows.values) {
       if (spans.isEmpty) continue;
-      final tp = TextPainter(
-        text: TextSpan(children: spans),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = layoutSpan(TextSpan(children: spans));
       paintLegend(
         canvas,
         tp,
@@ -275,7 +273,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
               row * (tp.height + chartStyle.legendSpacing),
         ),
       );
-      tp.dispose();
+      releaseText(tp);
       row++;
     }
   }
@@ -403,10 +401,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
     }
     if (spans.isEmpty) return;
 
-    final tp = TextPainter(
-      text: TextSpan(children: spans),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = layoutSpan(TextSpan(children: spans));
     paintLegend(
       canvas,
       tp,
@@ -417,7 +412,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
             row * (tp.height + chartStyle.legendSpacing),
       ),
     );
-    tp.dispose();
+    releaseText(tp);
   }
 
   /// Draws every overlay's lines and dots across the visible candles.
@@ -1071,14 +1066,9 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
       final y = getY(value);
       if (!y.isFinite) continue;
 
-      final TextSpan span = TextSpan(
-        text: formatAxisAs(scale, value),
-        style: textStyle,
+      final TextPainter tp = layoutSpan(
+        TextSpan(text: formatAxisAs(scale, value), style: textStyle),
       );
-      final TextPainter tp = TextPainter(
-        text: span,
-        textDirection: TextDirection.ltr,
-      )..layout();
 
       // The label sits above its own line, and is nudged back inside the pane
       // at either end so the top one clears the legend and the bottom one is
@@ -1091,7 +1081,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
       // With a pane stacked underneath, a label near the bottom edge would
       // print over that pane's legend.
       if (hasPanesBelow && chartRect.bottom - y < tp.height) {
-        tp.dispose();
+        releaseText(tp);
         continue;
       }
 
@@ -1112,7 +1102,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
         );
       }
       tp.paint(canvas, Offset(offsetX, offsetY));
-      tp.dispose();
+      releaseText(tp);
     }
   }
 

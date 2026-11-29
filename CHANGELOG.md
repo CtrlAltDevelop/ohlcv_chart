@@ -1,3 +1,22 @@
+## 3.3.0 - 2026-11-30
+
+### Added
+
+- `ProgressBars.completeColor` — the fill of a row that has reached its total,
+  so finished goals read at a glance. A row's own `ProgressItem.color` still
+  wins. `ProgressItem.isComplete` says whether a row is full.
+
+### Changed
+
+- **Faster repaints.** Rich-text indicator legends and the labels of the
+  heatmap, calendar, footprint, book heatmap, treemap, pie, radar and series
+  charts are now laid out once and kept in `TextPainterCache` between frames,
+  rather than measured again on every repaint. Nothing draws differently.
+- The README shows the licence, Dart and Flutter requirements and a live-demo
+  badge.
+- The repository is now licensed under AGPL-3.0 (see `LICENSE`); releases up
+  to 3.2.1 remain MIT.
+
 ## 3.2.1 - 2026-11-23
 
 ### Fixed

@@ -681,5 +681,17 @@ class RadarChartPainter extends CustomPainter {
       : value.toStringAsFixed(1);
 
   @override
-  bool shouldRepaint(RadarChartPainter oldDelegate) => true;
+  bool shouldRepaint(RadarChartPainter oldDelegate) {
+    final a = oldDelegate.layout;
+    final b = layout;
+    return !identical(oldDelegate.chart, chart) ||
+        oldDelegate.animation != animation ||
+        !identical(oldDelegate.textCache, textCache) ||
+        a.centre != b.centre ||
+        a.radius != b.radius ||
+        a.count != b.count ||
+        a.minValue != b.minValue ||
+        a.maxValue != b.maxValue ||
+        a.startAngle != b.startAngle;
+  }
 }

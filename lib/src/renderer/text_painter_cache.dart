@@ -94,6 +94,31 @@ class TextPainterCache {
     _entries[key] = painter;
     return painter;
   }
+
+  /// A painter for the rich [span] — a legend of several colours — laid out
+  /// and ready to paint.
+  ///
+  /// Keyed by the whole span, style and all, so only an identical legend is
+  /// reused. Shared and owned by the cache, like [get]'s.
+  TextPainter getSpan(TextSpan span) {
+    assert(!_disposed, 'TextPainterCache used after dispose');
+    final key = _Key('\u0000${span.toStringDeep()}', null, null, null);
+    final found = _entries.remove(key);
+    if (found != null) {
+      _entries[key] = found;
+      _hits++;
+      return found;
+    }
+
+    _layouts++;
+    final painter = TextPainter(text: span, textDirection: TextDirection.ltr)
+      ..layout();
+    if (_entries.length >= capacity) {
+      _entries.remove(_entries.keys.first)?.dispose();
+    }
+    _entries[key] = painter;
+    return painter;
+  }
 }
 
 class _Key {

@@ -605,5 +605,30 @@ class PieChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PieChartPainter oldDelegate) => true;
+  bool shouldRepaint(PieChartPainter oldDelegate) =>
+      !identical(oldDelegate.sections, sections) ||
+      oldDelegate.centre != centre ||
+      oldDelegate.touched != touched ||
+      oldDelegate.touchedGrowth != touchedGrowth ||
+      oldDelegate.centerSpaceColor != centerSpaceColor ||
+      oldDelegate.centerSpaceRadius != centerSpaceRadius ||
+      oldDelegate.backgroundColor != backgroundColor ||
+      !identical(oldDelegate.textCache, textCache) ||
+      !_sameSlices(oldDelegate.slices, slices);
+
+  static bool _sameSlices(List<PieSlice> a, List<PieSlice> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i];
+      final y = b[i];
+      if (x.index != y.index ||
+          x.startAngle != y.startAngle ||
+          x.sweepAngle != y.sweepAngle ||
+          x.innerRadius != y.innerRadius ||
+          x.outerRadius != y.outerRadius) {
+        return false;
+      }
+    }
+    return true;
+  }
 }

@@ -575,16 +575,29 @@ class _BookHeatmapChartState extends State<BookHeatmapChart> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The cells sit in a layer of their own, so moving the
+                  // pointer repaints only the crosshair above.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: BookHeatmapChartPainter(
-                        chart: widget,
-                        layout: _layout,
-                        pointer: pointer,
-                        textCache: _text,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: BookHeatmapChartPainter(
+                          chart: widget,
+                          layout: _layout,
+                          textCache: _text,
+                        ),
                       ),
                     ),
                   ),
+                  if (pointer != null && widget.crosshairColor != null)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: BookHeatmapCrosshairPainter(
+                          chart: widget,
+                          layout: _layout,
+                          pointer: pointer,
+                        ),
+                      ),
+                    ),
                   if (tooltip != null && details != null)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -650,13 +663,11 @@ class BookHeatmapChartPainter extends CustomPainter {
   BookHeatmapChartPainter({
     required this.chart,
     required this.layout,
-    required this.pointer,
     required this.textCache,
   });
 
   final BookHeatmapChart chart;
   final BookHeatmapLayout layout;
-  final Offset? pointer;
   final TextPainterCache textCache;
 
   @override
@@ -678,7 +689,6 @@ class BookHeatmapChartPainter extends CustomPainter {
 
     if (chart.showMid) _paintMid(canvas);
     _paintPrices(canvas);
-    _paintCrosshair(canvas);
   }
 
   /// A level's colour: its side, faded by how much rests there against the
@@ -728,26 +738,6 @@ class BookHeatmapChartPainter extends CustomPainter {
     }
   }
 
-  void _paintCrosshair(Canvas canvas) {
-    final at = pointer;
-    final color = chart.crosshairColor;
-    if (at == null || color == null) return;
-    final pen = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    canvas
-      ..drawLine(
-        Offset(layout.plot.left, at.dy),
-        Offset(layout.plot.right, at.dy),
-        pen,
-      )
-      ..drawLine(
-        Offset(at.dx, layout.plot.top),
-        Offset(at.dx, layout.plot.bottom),
-        pen,
-      );
-  }
-
   String _formatPrice(double price) {
     final format = chart.priceFormatter;
     if (format != null) return format(price);
@@ -759,6 +749,46 @@ class BookHeatmapChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BookHeatmapChartPainter oldDelegate) =>
+      !identical(oldDelegate.chart, chart) ||
+      !identical(oldDelegate.layout, layout);
+}
+
+/// Paints the crosshair of a [BookHeatmapChart] at the [pointer], over the
+/// layer [BookHeatmapChartPainter] draws.
+class BookHeatmapCrosshairPainter extends CustomPainter {
+  /// Creates the painter for the [pointer].
+  BookHeatmapCrosshairPainter({
+    required this.chart,
+    required this.layout,
+    required this.pointer,
+  });
+
+  final BookHeatmapChart chart;
+  final BookHeatmapLayout layout;
+  final Offset pointer;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final color = chart.crosshairColor;
+    if (color == null) return;
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    canvas
+      ..drawLine(
+        Offset(layout.plot.left, pointer.dy),
+        Offset(layout.plot.right, pointer.dy),
+        pen,
+      )
+      ..drawLine(
+        Offset(pointer.dx, layout.plot.top),
+        Offset(pointer.dx, layout.plot.bottom),
+        pen,
+      );
+  }
+
+  @override
+  bool shouldRepaint(BookHeatmapCrosshairPainter oldDelegate) =>
       !identical(oldDelegate.chart, chart) ||
       !identical(oldDelegate.layout, layout) ||
       oldDelegate.pointer != pointer;

@@ -402,6 +402,7 @@ class ChartPainter extends BaseChartPainter {
       secondaryGutter: secondaryAxisGutter,
       priceAxisGutter: priceAxisGutter,
       priceAxisGutterOnLeft: priceAxisOnLeft,
+      textCache: textCache,
     );
     if (mVolRect != null) {
       mVolRenderer = VolRenderer(
@@ -2929,17 +2930,13 @@ class ChartPainter extends BaseChartPainter {
       ),
     ];
 
-    final tp = TextPainter(
-      text: TextSpan(children: spans),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = textCache.getSpan(TextSpan(children: spans));
 
     mMainRenderer.paintLegend(
       canvas,
       tp,
       Offset(x, mMainRect.top - mTopPadding),
     );
-    tp.dispose();
   }
 
   @override

@@ -53,6 +53,9 @@ class ProgressItem {
   /// How much of the bar is filled, from 0 to 1.
   double get fraction => _share(value);
 
+  /// Whether the bar is full: [value] has reached [total].
+  bool get isComplete => total.isFinite && total > 0 && fraction >= 1;
+
   /// Where the target sits along the bar, from 0 to 1; null when there is none.
   double? get targetFraction {
     final goal = target;
@@ -231,6 +234,7 @@ class ProgressBars extends StatefulWidget {
     this.segments = 10,
     this.segmentGap = 3,
     this.color = const Color(0xFF4C86CD),
+    this.completeColor,
     this.trackColor = const Color(0x22909196),
     this.targetColor = const Color(0xFFE9ECEF),
     this.barHeight = 10,
@@ -264,6 +268,11 @@ class ProgressBars extends StatefulWidget {
 
   /// What the fills are painted in, where a row names no colour.
   final Color color;
+
+  /// Fill of a row that has reached its total; null keeps [color] there too.
+  ///
+  /// A row's own [ProgressItem.color] still wins.
+  final Color? completeColor;
 
   /// The bar behind a fill.
   final Color trackColor;
@@ -316,6 +325,13 @@ class ProgressBars extends StatefulWidget {
 
   /// What a screen reader announces for the chart.
   final String? semanticLabel;
+
+  /// The fill colour of [item]: its own, else [completeColor] once it is
+  /// complete, else [color].
+  Color fillColorOf(ProgressItem item) =>
+      item.color ??
+      (item.isComplete ? completeColor : null) ??
+      color;
 
   /// How tall the chart is in a box that sets no height.
   double get intrinsicHeight => items.isEmpty
@@ -568,7 +584,7 @@ class ProgressBarsPainter extends CustomPainter {
           ..save()
           ..clipPath(track);
         final fill = Paint()
-          ..color = row.item.color ?? chart.color
+          ..color = chart.fillColorOf(row.item)
           ..isAntiAlias = true;
         if (chart.shape == ProgressShape.segmented) {
           canvas.drawRect(row.fillRect, fill);
