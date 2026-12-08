@@ -1,3 +1,7 @@
+## 3.3.1 - 2026-12-08
+
+- Licensed under BSD-3-Clause. Requires a newer Dart SDK and Flutter; dependencies upgraded. No change to the public API.
+
 ## 3.3.0 - 2026-11-30
 
 ### Added
