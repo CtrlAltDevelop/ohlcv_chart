@@ -2,7 +2,7 @@ name: ohlcv_chart
 description: >-
   Candlestick charts for Flutter: 31 indicators, 29 drawing tools and 55 more
   chart types. Pure CustomPainter, no WebView.
-version: 3.3.0
+version: 3.3.1
 homepage: https://github.com/CtrlAltDevelop
 repository: https://github.com/CtrlAltDevelop/ohlcv_chart
 documentation: https://ctrlaltdevelop.github.io/ohlcv_chart/
@@ -58,8 +58,8 @@ screenshots:
     path: screenshots/depth.png
 
 environment:
-  sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:

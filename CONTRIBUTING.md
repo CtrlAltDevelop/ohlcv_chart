@@ -87,4 +87,4 @@ a round trip.
 ## License
 
 By contributing, you agree your contribution is licensed under this
-project's [MIT license](LICENSE).
+project's [BSD-3-Clause license](LICENSE).
