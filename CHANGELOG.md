@@ -1,3 +1,31 @@
+## 3.4.0 - 2026-12-14
+
+### Added
+
+- Three indicators: `HmaIndicator` (Hull moving average), `CmfIndicator`
+  (Chaikin money flow) and `VortexIndicator`, each in `indicatorCatalog`.
+- `AlertLog` — a history of fired price alerts; hand it `onDrawingAlert: log.record`.
+- `candlesToCsv` — candles and indicator values as CSV.
+- `DrawingLayouts` — drawings saved and restored per key (symbol and timeframe),
+  as one JSON string.
+- `autoTrendLine` and `autoFibRetracement` — a trend line fitted to the closes
+  and a retracement between the swing low and high of a range.
+- `downsampleLttb` — largest-triangle-three-buckets decimation of long series.
+- Six indicators, each in `indicatorCatalog`: `ChandelierExitIndicator`
+  (trailing long and short stops), `ChoppinessIndicator` (trending against
+  sideways, 0 to 100), `ForceIndexIndicator`, `UlcerIndexIndicator`,
+  `DemaIndicator` and `TemaIndicator` (double and triple EMA). Their series
+  functions — `chandelierSeries`, `choppinessSeries`, `forceIndexSeries`,
+  `ulcerSeries`, `demaSeries`, `temaSeries` — are exported too.
+
+### Changed
+
+- Drawings wholly scrolled off the plot (boxes, ellipses, triangles and vertical
+  lines without a label) no longer issue draw calls. Candles and indicator
+  series were already limited to the visible window. Output is unchanged.
+
+No change to existing API.
+
 ## 3.3.1 - 2026-12-08
 
 - Licensed under BSD-3-Clause. Requires a newer Dart SDK and Flutter; dependencies upgraded. No change to the public API.

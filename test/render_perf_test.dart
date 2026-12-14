@@ -207,6 +207,71 @@ void main() {
     });
   });
 
+  group('drawings outside the window', () {
+    // The tally of one frame with [drawings] on a long history, which opens on
+    // its newest candles.
+    Future<CountingCanvas> frame(
+      WidgetTester tester,
+      List<ChartLine> drawings,
+    ) async {
+      await tester.pumpWidget(_chart(_market(), drawings: drawings));
+      await tester.pumpAndSettle();
+      return _measure(_painterOf(tester));
+    }
+
+    DateTime at(int i) => _market()[i].dateTime!;
+
+    testWidgets('a box scrolled off the plot issues no draw calls', (
+      tester,
+    ) async {
+      final baseline = await frame(tester, const []);
+      final off = await frame(tester, [
+        RectangleDrawing(
+          time1: at(100),
+          price1: 100,
+          time2: at(200),
+          price2: 110,
+        ),
+      ]);
+      final on = await frame(tester, [
+        RectangleDrawing(
+          time1: at(1970),
+          price1: 100,
+          time2: at(1990),
+          price2: 110,
+        ),
+      ]);
+
+      expect(off['drawRect'], baseline['drawRect']);
+      expect(off.totalDraws, baseline.totalDraws);
+      expect(on['drawRect'], greaterThan(baseline['drawRect']));
+    });
+
+    testWidgets('an ellipse, a triangle and a vertical line off the plot '
+        'issue no draw calls', (tester) async {
+      final baseline = await frame(tester, const []);
+      final off = await frame(tester, [
+        EllipseDrawing(
+          time1: at(100),
+          price1: 100,
+          time2: at(200),
+          price2: 110,
+        ),
+        TriangleDrawing(
+          time1: at(100),
+          price1: 100,
+          time2: at(150),
+          price2: 110,
+          time3: at(200),
+          price3: 100,
+        ),
+        VerticalLine(time: at(100)),
+      ]);
+
+      expect(off.totalDraws, baseline.totalDraws);
+    });
+  });
+
   group('large history', () {
     testWidgets('paint does not scan the whole series per drawing', (
       tester,

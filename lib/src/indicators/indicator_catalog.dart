@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart' show Color;
 
 import '../chart_style.dart';
 import 'indicator.dart';
+import 'extra_indicators.dart';
 import 'indicators.dart';
+import 'more_indicators.dart';
 
 /// One setting of an indicator type, described so a form can be built from it.
 ///
@@ -671,6 +673,106 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     settings: [_period],
     builder: (values, colors) =>
         AroonIndicator(period: values['period']!.toInt(), colors: colors),
+  ),
+  IndicatorType(
+    name: 'HMA',
+    description: 'Hull moving average: a fast average with little lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(16)],
+    builder: (values, colors) => HmaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'CMF',
+    description: 'Chaikin money flow: buying against selling pressure.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => CmfIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'VORTEX',
+    description: 'Vortex: upward against downward trend movement.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) =>
+        VortexIndicator(period: values['period']!.toInt(), colors: colors),
+  ),
+  IndicatorType(
+    name: 'CHANDELIER',
+    description: 'Chandelier Exit: trailing stops hung from the extremes.',
+    placement: IndicatorPlacement.overlay,
+    settings: [
+      _periodOf(22),
+      const IndicatorSetting(
+        key: 'multiplier',
+        label: 'ATR multiplier',
+        defaultValue: 3,
+        min: 0.5,
+        max: 10,
+        step: 0.5,
+        isInteger: false,
+      ),
+    ],
+    builder: (values, colors) => ChandelierExitIndicator(
+      period: values['period']!.toInt(),
+      multiplier: values['multiplier']!.toDouble(),
+      colors: colors,
+    ),
+  ),
+  IndicatorType(
+    name: 'CHOP',
+    description: 'Choppiness Index: trending against moving sideways.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) => ChoppinessIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'FORCE',
+    description: 'Force Index: price change weighted by volume.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(13)],
+    builder: (values, colors) => ForceIndexIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'ULCER',
+    description: 'Ulcer Index: the depth and length of drawdowns.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) => UlcerIndexIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'DEMA',
+    description: 'Double EMA: an exponential average with less lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => DemaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'TEMA',
+    description: 'Triple EMA: an exponential average with even less lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => TemaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
   ),
   IndicatorType(
     name: 'StochRSI',

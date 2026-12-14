@@ -7,4 +7,18 @@
 library;
 
 export 'src/export.dart';
+export 'src/export_csv.dart';
+export 'src/alert_log.dart';
+export 'src/drawing/auto_drawings.dart';
+export 'src/drawing/drawing_layouts.dart';
+export 'src/indicators/extra_indicators.dart'
+    show
+        CmfIndicator,
+        HmaIndicator,
+        VortexIndicator,
+        cmfSeries,
+        hmaSeries,
+        vortexSeries;
+export 'src/indicators/more_indicators.dart';
+export 'src/utils/lttb.dart';
 export 'src/entity/horizontal_line.dart';
