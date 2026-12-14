@@ -21,4 +21,3 @@ jobs:
       contents: read
     with:
       sdk: flutter
-      runs-on: macos-latest
