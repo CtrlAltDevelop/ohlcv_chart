@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' show Color;
 
 import '../chart_style.dart';
 import 'indicator.dart';
+import 'extra_indicators.dart';
 import 'indicators.dart';
 
 /// One setting of an indicator type, described so a form can be built from it.
@@ -671,6 +672,34 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     settings: [_period],
     builder: (values, colors) =>
         AroonIndicator(period: values['period']!.toInt(), colors: colors),
+  ),
+  IndicatorType(
+    name: 'HMA',
+    description: 'Hull moving average: a fast average with little lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(16)],
+    builder: (values, colors) => HmaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'CMF',
+    description: 'Chaikin money flow: buying against selling pressure.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => CmfIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'VORTEX',
+    description: 'Vortex: upward against downward trend movement.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) =>
+        VortexIndicator(period: values['period']!.toInt(), colors: colors),
   ),
   IndicatorType(
     name: 'StochRSI',
