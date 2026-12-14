@@ -1,4 +1,4 @@
-## Unreleased
+## 3.6.0 - 2026-12-14
 
 ### Changed
 
