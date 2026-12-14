@@ -201,3 +201,64 @@ class ForceIndexIndicator extends Indicator {
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       theme.ma5Color;
 }
+
+/// Ulcer Index: the root mean square of the percentage drawdown from the
+/// highest close of the last [period] candles, measured over [period] candles.
+///
+/// It needs `2 * period - 1` candles before the first value.
+List<double?> ulcerSeries(List<KLineEntity> candles, int period) {
+  final out = List<double?>.filled(candles.length, null);
+  if (period < 1) return out;
+  final drawdown = List<double>.filled(candles.length, 0);
+  for (var i = period - 1; i < candles.length; i++) {
+    var top = candles[i].close;
+    for (var k = i - period + 1; k < i; k++) {
+      if (candles[k].close > top) top = candles[k].close;
+    }
+    drawdown[i] = top == 0 ? 0 : 100 * (candles[i].close - top) / top;
+  }
+  for (var i = 2 * period - 2; i < candles.length; i++) {
+    var squares = 0.0;
+    for (var k = i - period + 1; k <= i; k++) {
+      squares += drawdown[k] * drawdown[k];
+    }
+    out[i] = math.sqrt(squares / period);
+  }
+  return out;
+}
+
+/// Ulcer Index, in its own pane: how deep and how long price sinks from highs.
+class UlcerIndexIndicator extends Indicator {
+  /// Creates an Ulcer Index over [period] candles.
+  UlcerIndexIndicator({this.period = 14, Color? color})
+    : super(colors: color == null ? null : [color]);
+
+  /// How many candles the high and the average cover.
+  final int period;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.pane;
+
+  @override
+  String get name => 'ULCER';
+
+  @override
+  String get label => 'ULCER($period)';
+
+  @override
+  List<IndicatorLine> get lines => [IndicatorLine('ULCER')];
+
+  @override
+  List<Object?> get settings => [period];
+
+  @override
+  bool get includeZero => true;
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) =>
+      IndicatorSeries([ulcerSeries(candles, period)]);
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      theme.aroonDownColor;
+}

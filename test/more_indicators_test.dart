@@ -78,4 +78,24 @@ void main() {
       expect(indicatorCatalog.any((t) => t.name == 'FORCE'), isTrue);
     });
   });
+
+  group('Ulcer Index', () {
+    test('is zero while price only makes new highs', () {
+      final series = UlcerIndexIndicator(period: 14).compute(ramp).lines[0];
+
+      expect(series[25], isNull);
+      expect(series.last, closeTo(0, 1e-9));
+    });
+
+    test('measures the depth of drawdowns in percent', () {
+      // Closes alternate 100/90: every other bar is 10% under its window high.
+      final choppy = candles([
+        for (var i = 0; i < 60; i++) i.isEven ? 100.0 : 90.0,
+      ]);
+      final value = UlcerIndexIndicator(period: 10).compute(choppy).lines[0];
+
+      expect(value.last!, closeTo(math.sqrt(5 * 100 / 10), 1e-9));
+      expect(indicatorCatalog.any((t) => t.name == 'ULCER'), isTrue);
+    });
+  });
 }

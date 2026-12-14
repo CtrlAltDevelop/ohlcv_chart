@@ -745,6 +745,16 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     ),
   ),
   IndicatorType(
+    name: 'ULCER',
+    description: 'Ulcer Index: the depth and length of drawdowns.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) => UlcerIndexIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
     name: 'StochRSI',
     description: 'Stochastic RSI: where the RSI sits in its own range.',
     placement: IndicatorPlacement.pane,
