@@ -1,3 +1,6 @@
+@Tags(['golden'])
+library;
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
