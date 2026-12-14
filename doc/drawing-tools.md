@@ -430,7 +430,24 @@ Row(
   rendering it.
 - All labels, including drawing type names, come from `DrawingTranslations`.
 
+### Layouts per symbol
+
+`DrawingLayouts` keeps a named set of drawings per key, such as `BTC/1h`.
+`save` stores a copy, `load` returns a fresh copy, and `encode` / `DrawingLayouts.decode`
+turn the whole collection into one string (a corrupt string decodes to empty).
+
+### Fitting a drawing to the data
+
+`autoTrendLine(candles, from:, to:)` returns a trend line least-squares fitted
+through the closes in range, and `autoFibRetracement(candles, from:, to:)` a
+retracement between the lowest low and highest high, 0 on whichever came first.
+Both return null for fewer than two candles.
+
 ## Alerts
+
+`AlertLog` is a `ChangeNotifier` that keeps the history, newest first, capped at
+`capacity`: pass `onDrawingAlert: log.record` and list `log.entries`. It
+round-trips through `toJson` / `AlertLog.fromJson`.
 
 A `HorizontalLine` with `alert: true` triggers `onAlertCrossed` when the latest
 candle closes across it:

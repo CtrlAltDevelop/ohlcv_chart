@@ -53,6 +53,9 @@ KChartWidget(
 | `ObvIndicator` | — |
 | `MfiIndicator` | `period`, with 20/80 guides |
 | `DmiIndicator` | `period`, with 20 guide |
+| `HmaIndicator` | `period`; Hull moving average, an overlay with little lag |
+| `CmfIndicator` | `period`; Chaikin money flow, -1 to 1 around a zero guide |
+| `VortexIndicator` | `period`; +VI and -VI, with a guide at 1 |
 | `AroonIndicator` | `period`, with 30/70 guides; Aroon Up and Down, 0–100 |
 | `StochRsiIndicator` | `rsiPeriod`, `period`, `kSmoothing`, `dSmoothing`, with 20/80 guides |
 | `RocIndicator` | `period` |

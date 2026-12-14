@@ -86,6 +86,11 @@ repaint boundaries. Mouse movement repaints only the crosshair, its labels and
 the legends; candles, indicators and axes are untouched. This is especially
 significant on desktop and web, where the crosshair follows the mouse.
 
+**Decimating long lines.** `downsampleLttb(values, target)` returns the indices
+of `target` points that keep the shape of `values` (largest-triangle-three-
+buckets: first and last stay, and so do peaks), for drawing a very long series
+of your own in a few hundred points.
+
 ## Avoiding common pitfalls
 
 Most optimisations depend on detecting unchanged input. Avoid patterns that make

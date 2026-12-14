@@ -20,7 +20,7 @@
 
 ## Indicators
 
-- **31 indicators**, each a configured instance rather than a flag, so
+- **34 indicators**, each a configured instance rather than a flag, so
   `ATR(8)`, `ATR(14)` and `ATR(20)` can run side by side with their own
   settings and colours.
 - **Overlays** — `MA`, `EMA`, `BOLL`, `SAR`, Supertrend, Keltner and Donchian

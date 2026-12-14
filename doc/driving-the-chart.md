@@ -256,6 +256,12 @@ Column(
   edge area that resizes rather than pans, so narrow windows remain draggable.
 - Dragging past either end keeps the window's width instead of shrinking it.
 
+## Exporting the numbers
+
+`candlesToCsv(candles, indicators: [...])` returns the candles as CSV with a
+column per indicator line, blank until it has warmed up. Pair it with the PNG
+export for a chart's picture and its data.
+
 ---
 
 [← All docs](README.md) · [Package README](../README.md)
