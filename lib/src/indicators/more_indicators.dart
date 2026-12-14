@@ -147,3 +147,57 @@ class ChoppinessIndicator extends Indicator {
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       theme.rocColor;
 }
+
+/// Force Index: the change in close times volume, smoothed by an EMA of
+/// [period]. Null on the first candle, which has no previous close.
+List<double?> forceIndexSeries(List<KLineEntity> candles, int period) {
+  final out = List<double?>.filled(candles.length, null);
+  if (candles.length < 2 || period < 1) return out;
+  final weight = 2 / (period + 1);
+  double? smoothed;
+  for (var i = 1; i < candles.length; i++) {
+    final raw = (candles[i].close - candles[i - 1].close) * candles[i].vol;
+    smoothed = smoothed == null ? raw : smoothed + (raw - smoothed) * weight;
+    out[i] = smoothed;
+  }
+  return out;
+}
+
+/// Force Index, in its own pane around a zero guide.
+class ForceIndexIndicator extends Indicator {
+  /// Creates a Force Index smoothed over [period] candles.
+  ForceIndexIndicator({this.period = 13, Color? color})
+    : super(colors: color == null ? null : [color]);
+
+  /// The EMA length applied to the raw force.
+  final int period;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.pane;
+
+  @override
+  String get name => 'FORCE';
+
+  @override
+  String get label => 'FORCE($period)';
+
+  @override
+  List<IndicatorLine> get lines => [IndicatorLine('FORCE')];
+
+  @override
+  List<Object?> get settings => [period];
+
+  @override
+  List<double> get guides => const [0];
+
+  @override
+  bool get includeZero => true;
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) =>
+      IndicatorSeries([forceIndexSeries(candles, period)]);
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      theme.ma5Color;
+}

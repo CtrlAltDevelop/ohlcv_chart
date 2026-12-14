@@ -58,4 +58,24 @@ void main() {
       expect(indicatorCatalog.any((t) => t.name == 'CHOP'), isTrue);
     });
   });
+
+  group('Force Index', () {
+    test('is smoothed price change times volume', () {
+      final series = ForceIndexIndicator(period: 1).compute(ramp).lines[0];
+
+      expect(series.first, isNull);
+      // Each close rises by 1 on a volume of 100.
+      expect(series.last, closeTo(100, 1e-9));
+    });
+
+    test('is negative while price falls and listed in the catalog', () {
+      final falling = candles([for (var i = 0; i < 40; i++) 200.0 - i]);
+
+      expect(
+        ForceIndexIndicator(period: 13).compute(falling).lines[0].last!,
+        lessThan(0),
+      );
+      expect(indicatorCatalog.any((t) => t.name == 'FORCE'), isTrue);
+    });
+  });
 }

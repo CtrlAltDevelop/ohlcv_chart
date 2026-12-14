@@ -735,6 +735,16 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     ),
   ),
   IndicatorType(
+    name: 'FORCE',
+    description: 'Force Index: price change weighted by volume.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(13)],
+    builder: (values, colors) => ForceIndexIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
     name: 'StochRSI',
     description: 'Stochastic RSI: where the RSI sits in its own range.',
     placement: IndicatorPlacement.pane,
