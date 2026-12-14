@@ -1,3 +1,16 @@
+## 3.5.0 - 2026-12-14
+
+### Added
+
+- Six indicators, each in `indicatorCatalog`: `ChandelierExitIndicator`
+  (trailing long and short stops), `ChoppinessIndicator` (trending against
+  sideways, 0 to 100), `ForceIndexIndicator`, `UlcerIndexIndicator`,
+  `DemaIndicator` and `TemaIndicator` (double and triple EMA). Their series
+  functions — `chandelierSeries`, `choppinessSeries`, `forceIndexSeries`,
+  `ulcerSeries`, `demaSeries`, `temaSeries` — are exported too.
+
+No change to existing API.
+
 ## 3.4.0 - 2026-12-14
 
 ### Added

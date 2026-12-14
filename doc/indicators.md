@@ -37,6 +37,9 @@ KChartWidget(
 | `SupertrendIndicator` | `period`, `multiplier`; colour changes with trend direction |
 | `KeltnerIndicator` | `period`, `atrPeriod`, `multiplier` |
 | `DonchianIndicator` | `period` |
+| `ChandelierExitIndicator` | `period`, `multiplier`; long and short trailing stops hung from the extremes by ATRs |
+| `DemaIndicator` | `period`; double EMA, with less lag |
+| `TemaIndicator` | `period`; triple EMA, with less lag still |
 | `IchimokuIndicator` | `conversionPeriod`, `basePeriod`, `spanPeriod`, `displacement`; shaded cloud |
 | `ZigZagIndicator` | `depth` (minimum swing size, in percent) |
 | `FibonacciIndicator` | `depth`, `ratios`; retracement of the latest swing |
@@ -56,6 +59,9 @@ KChartWidget(
 | `HmaIndicator` | `period`; Hull moving average, an overlay with little lag |
 | `CmfIndicator` | `period`; Chaikin money flow, -1 to 1 around a zero guide |
 | `VortexIndicator` | `period`; +VI and -VI, with a guide at 1 |
+| `ChoppinessIndicator` | `period`, with 38.2/61.8 guides; 0–100, high when price is sideways |
+| `ForceIndexIndicator` | `period`; EMA of price change times volume, around zero |
+| `UlcerIndexIndicator` | `period`; depth of drawdowns from recent highs, in percent |
 | `AroonIndicator` | `period`, with 30/70 guides; Aroon Up and Down, 0–100 |
 | `StochRsiIndicator` | `rsiPeriod`, `period`, `kSmoothing`, `dSmoothing`, with 20/80 guides |
 | `RocIndicator` | `period` |
