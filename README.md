@@ -1,5 +1,7 @@
 # ohlcv_chart
 
+**[Try the live demo →](https://ctrlaltdevelop.github.io/ohlcv_chart/)** — the example app, running in your browser.
+
 [![pub package](https://img.shields.io/pub/v/ohlcv_chart.svg)](https://pub.dev/packages/ohlcv_chart)
 [![pub points](https://img.shields.io/pub/points/ohlcv_chart)](https://pub.dev/packages/ohlcv_chart/score)
 [![CI](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml)
