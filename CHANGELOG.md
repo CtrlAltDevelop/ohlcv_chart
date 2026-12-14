@@ -1,3 +1,11 @@
+## Unreleased
+
+### Changed
+
+- Drawings wholly scrolled off the plot (boxes, ellipses, triangles and vertical
+  lines without a label) no longer issue draw calls. Candles and indicator
+  series were already limited to the visible window. Output is unchanged.
+
 ## 3.5.0 - 2026-12-14
 
 ### Added
