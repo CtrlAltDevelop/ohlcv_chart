@@ -31,8 +31,92 @@
 
   <title>ohlcv_chart_example</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Landing shown until Flutter paints its first frame (see script below). -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #ffffff; }
+    #splash {
+      --bg: #fafafc; --fg: #16151a; --muted: #66636e; --line: #e4e2ea;
+      --accent: #5b4bd5; --glow: rgba(91, 75, 213, .10); --tile: #ffffff;
+      position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 32px 24px; box-sizing: border-box;
+      background:
+        radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 70%),
+        linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+        var(--bg);
+      color: var(--fg);
+      font: 400 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased; transition: opacity .35s ease;
+    }
+    #splash::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(closest-side at 50% 45%, transparent 35%, var(--bg) 100%);
+    }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash .card { position: relative; width: 100%; max-width: 400px; text-align: center; }
+    #splash .mark {
+      width: 56px; height: 56px; margin: 0 auto 22px; display: grid; place-items: center;
+      border-radius: 16px; background: var(--tile); border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px var(--glow);
+      color: var(--accent); font: 700 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -.02em;
+    }
+    #splash h1 {
+      margin: 0 0 10px; font: 650 24px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -.02em; word-break: break-word;
+    }
+    #splash p { margin: 0 auto 30px; max-width: 34ch; color: var(--muted); font-size: 14.5px; }
+    #splash .bar { height: 2px; border-radius: 2px; overflow: hidden; background: var(--line); }
+    #splash .bar::before {
+      content: ""; display: block; height: 100%; width: 38%; border-radius: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: splash-slide 1.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    #splash .status {
+      margin-top: 14px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    }
+    #splash footer {
+      position: absolute; left: 0; right: 0; bottom: 28px; display: flex; gap: 10px;
+      align-items: center; justify-content: center; color: var(--muted); font-size: 12.5px;
+    }
+    #splash footer a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    #splash footer a:hover, #splash footer a:focus-visible { color: var(--fg); border-color: currentColor; outline: none; }
+    #splash footer i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
+    @keyframes splash-slide { 0% { transform: translateX(-120%); } 100% { transform: translateX(300%); } }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #0b0b10; }
+      #splash {
+        --bg: #0b0b10; --fg: #f1eff5; --muted: #8f8b99; --line: #1b1a22;
+        --accent: #b4a7ff; --glow: rgba(150, 130, 255, .14); --tile: #14131a;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { #splash .bar::before { animation-duration: 3.5s; } }
+  </style>
 </head>
 <body>
+  <div id="splash" role="status" aria-live="polite">
+    <div class="card">
+      <div class="mark" aria-hidden="true">OC</div>
+      <h1>ohlcv_chart</h1>
+      <p>Candlestick charts for Flutter: 31 indicators, 29 drawing tools and 55 more chart types. Pure CustomPainter, no WebView.</p>
+      <div class="bar" aria-hidden="true"></div>
+      <div class="status">Loading demo</div>
+    </div>
+    <footer>
+      <span>v3.3.1</span><i></i>
+      <a href="https://pub.dev/packages/ohlcv_chart">pub.dev</a><i></i>
+      <a href="https://github.com/CtrlAltDevelop/ohlcv_chart">GitHub</a>
+    </footer>
+  </div>
+  <script>
+    // Flutter fires this once the first frame is painted.
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      splash.classList.add('done');
+      setTimeout(function () { splash.remove(); }, 400);
+    });
+  </script>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
