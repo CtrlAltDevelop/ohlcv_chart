@@ -1,0 +1,80 @@
+import 'package:material_ui/material_ui.dart' show Color;
+
+import '../chart_style.dart';
+import '../entity/k_line_entity.dart';
+import 'indicator.dart';
+import 'series_math.dart' show atrSeries;
+
+/// Chandelier Exit: trailing stops hung from the highest high and the lowest
+/// low of the last [period] candles by [multiplier] times the ATR.
+///
+/// Returns the long stop (below the high) and the short stop (above the low).
+({List<double?> long, List<double?> short}) chandelierSeries(
+  List<KLineEntity> candles,
+  int period,
+  double multiplier,
+) {
+  final atr = atrSeries(candles, period);
+  final long = List<double?>.filled(candles.length, null);
+  final short = List<double?>.filled(candles.length, null);
+  for (var i = period - 1; i < candles.length; i++) {
+    final range = atr[i];
+    if (range == null) continue;
+    var high = candles[i].high;
+    var low = candles[i].low;
+    for (var k = i - period + 1; k < i; k++) {
+      if (candles[k].high > high) high = candles[k].high;
+      if (candles[k].low < low) low = candles[k].low;
+    }
+    long[i] = high - multiplier * range;
+    short[i] = low + multiplier * range;
+  }
+  return (long: long, short: short);
+}
+
+/// Chandelier Exit, drawn over the candles: a long and a short trailing stop.
+class ChandelierExitIndicator extends Indicator {
+  /// Creates a Chandelier Exit over [period] candles.
+  ChandelierExitIndicator({
+    this.period = 22,
+    this.multiplier = 3,
+    super.colors,
+  });
+
+  /// How many candles the extreme and the ATR cover.
+  final int period;
+
+  /// How many ATRs the stop hangs from the extreme.
+  final double multiplier;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.overlay;
+
+  @override
+  String get name => 'CHANDELIER';
+
+  @override
+  String get label => 'CHANDELIER($period,$multiplier)';
+
+  @override
+  List<IndicatorLine> get lines => [
+    IndicatorLine('Long'),
+    IndicatorLine('Short'),
+  ];
+
+  @override
+  List<Object?> get settings => [period, multiplier];
+
+  @override
+  IndicatorFormat get format => IndicatorFormat.price;
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) {
+    final stops = chandelierSeries(candles, period, multiplier);
+    return IndicatorSeries([stops.long, stops.short]);
+  }
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      line == 0 ? theme.aroonUpColor : theme.aroonDownColor;
+}

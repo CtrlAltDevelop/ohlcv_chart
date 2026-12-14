@@ -4,6 +4,7 @@ import '../chart_style.dart';
 import 'indicator.dart';
 import 'extra_indicators.dart';
 import 'indicators.dart';
+import 'more_indicators.dart';
 
 /// One setting of an indicator type, described so a form can be built from it.
 ///
@@ -700,6 +701,28 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     settings: [_periodOf(14)],
     builder: (values, colors) =>
         VortexIndicator(period: values['period']!.toInt(), colors: colors),
+  ),
+  IndicatorType(
+    name: 'CHANDELIER',
+    description: 'Chandelier Exit: trailing stops hung from the extremes.',
+    placement: IndicatorPlacement.overlay,
+    settings: [
+      _periodOf(22),
+      const IndicatorSetting(
+        key: 'multiplier',
+        label: 'ATR multiplier',
+        defaultValue: 3,
+        min: 0.5,
+        max: 10,
+        step: 0.5,
+        isInteger: false,
+      ),
+    ],
+    builder: (values, colors) => ChandelierExitIndicator(
+      period: values['period']!.toInt(),
+      multiplier: values['multiplier']!.toDouble(),
+      colors: colors,
+    ),
   ),
   IndicatorType(
     name: 'StochRSI',
