@@ -29,4 +29,33 @@ void main() {
       expect(indicatorCatalog.any((t) => t.name == 'CHANDELIER'), isTrue);
     });
   });
+
+  group('Choppiness Index', () {
+    test('reads low in a clean trend and high in a sideways market', () {
+      final trend = ChoppinessIndicator(period: 14).compute(ramp).lines[0];
+      final sideways = candles([
+        for (var i = 0; i < 80; i++) i.isEven ? 100.0 : 101.0,
+      ]);
+      final chop = ChoppinessIndicator(period: 14).compute(sideways).lines[0];
+
+      expect(trend[12], isNull);
+      expect(trend.last!, lessThan(38.2));
+      expect(chop.last!, greaterThan(61.8));
+    });
+
+    test('is null rather than dividing by a zero range', () {
+      final flat = [
+        for (var i = 0; i < 20; i++)
+          candle(10, open: 10, high: 10, low: 10, minute: i),
+      ];
+      expect(
+        ChoppinessIndicator(period: 5).compute(flat).lines[0].last,
+        isNull,
+      );
+    });
+
+    test('is in the catalog', () {
+      expect(indicatorCatalog.any((t) => t.name == 'CHOP'), isTrue);
+    });
+  });
 }

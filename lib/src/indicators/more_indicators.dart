@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart' show Color;
 
 import '../chart_style.dart';
 import '../entity/k_line_entity.dart';
 import 'indicator.dart';
-import 'series_math.dart' show atrSeries;
+import 'series_math.dart' show atrSeries, trueRange;
 
 /// Chandelier Exit: trailing stops hung from the highest high and the lowest
 /// low of the last [period] candles by [multiplier] times the ATR.
@@ -77,4 +79,71 @@ class ChandelierExitIndicator extends Indicator {
   @override
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       line == 0 ? theme.aroonUpColor : theme.aroonDownColor;
+}
+
+/// Choppiness Index, 0 to 100: high when price chops sideways, low in a trend.
+///
+/// A window whose highest high equals its lowest low has no range to measure
+/// against, so it is left null.
+List<double?> choppinessSeries(List<KLineEntity> candles, int period) {
+  final out = List<double?>.filled(candles.length, null);
+  if (period < 2) return out;
+  final range = [
+    for (var i = 0; i < candles.length; i++)
+      i == 0
+          ? candles[i].high - candles[i].low
+          : trueRange(candles[i], candles[i - 1]),
+  ];
+  for (var i = period - 1; i < candles.length; i++) {
+    var high = candles[i].high;
+    var low = candles[i].low;
+    var total = 0.0;
+    for (var k = i - period + 1; k <= i; k++) {
+      total += range[k];
+      if (candles[k].high > high) high = candles[k].high;
+      if (candles[k].low < low) low = candles[k].low;
+    }
+    if (high == low) continue;
+    out[i] = 100 * math.log(total / (high - low)) / math.log(period);
+  }
+  return out;
+}
+
+/// Choppiness Index, in its own pane with guides at 38.2 and 61.8.
+class ChoppinessIndicator extends Indicator {
+  /// Creates a Choppiness Index over [period] candles.
+  ChoppinessIndicator({this.period = 14, Color? color})
+    : super(colors: color == null ? null : [color]);
+
+  /// How many candles the true range is summed over.
+  final int period;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.pane;
+
+  @override
+  String get name => 'CHOP';
+
+  @override
+  String get label => 'CHOP($period)';
+
+  @override
+  List<IndicatorLine> get lines => [IndicatorLine('CHOP')];
+
+  @override
+  List<Object?> get settings => [period];
+
+  @override
+  List<double> get guides => const [38.2, 61.8];
+
+  @override
+  (double, double)? get fixedRange => (0, 100);
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) =>
+      IndicatorSeries([choppinessSeries(candles, period)]);
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      theme.rocColor;
 }

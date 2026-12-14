@@ -725,6 +725,16 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     ),
   ),
   IndicatorType(
+    name: 'CHOP',
+    description: 'Choppiness Index: trending against moving sideways.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(14)],
+    builder: (values, colors) => ChoppinessIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
     name: 'StochRSI',
     description: 'Stochastic RSI: where the RSI sits in its own range.',
     placement: IndicatorPlacement.pane,
