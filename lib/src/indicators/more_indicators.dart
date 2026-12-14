@@ -262,3 +262,112 @@ class UlcerIndexIndicator extends Indicator {
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       theme.aroonDownColor;
 }
+
+List<double> _emaOfValues(List<double> values, int period) {
+  final weight = 2 / (period + 1);
+  final out = <double>[];
+  for (final value in values) {
+    out.add(out.isEmpty ? value : out.last + (value - out.last) * weight);
+  }
+  return out;
+}
+
+/// Double exponential moving average of the closes: `2 * EMA - EMA(EMA)`.
+///
+/// Null until the nested averages have `2 * period - 1` candles behind them.
+List<double?> demaSeries(List<KLineEntity> candles, int period) {
+  final first = _emaOfValues([for (final c in candles) c.close], period);
+  final second = _emaOfValues(first, period);
+  return List<double?>.generate(
+    candles.length,
+    (i) => period < 1 || i < 2 * period - 2 ? null : 2 * first[i] - second[i],
+  );
+}
+
+/// Triple exponential moving average of the closes:
+/// `3 * EMA - 3 * EMA(EMA) + EMA(EMA(EMA))`.
+///
+/// Null until the nested averages have `3 * period - 2` candles behind them.
+List<double?> temaSeries(List<KLineEntity> candles, int period) {
+  final first = _emaOfValues([for (final c in candles) c.close], period);
+  final second = _emaOfValues(first, period);
+  final third = _emaOfValues(second, period);
+  return List<double?>.generate(
+    candles.length,
+    (i) => period < 1 || i < 3 * period - 3
+        ? null
+        : 3 * first[i] - 3 * second[i] + third[i],
+  );
+}
+
+/// Double exponential moving average, drawn over the candles.
+class DemaIndicator extends Indicator {
+  /// Creates a DEMA over [period] candles.
+  DemaIndicator({this.period = 20, Color? color})
+    : super(colors: color == null ? null : [color]);
+
+  /// How many candles each nested average covers.
+  final int period;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.overlay;
+
+  @override
+  String get name => 'DEMA';
+
+  @override
+  String get label => 'DEMA($period)';
+
+  @override
+  List<IndicatorLine> get lines => [IndicatorLine('DEMA')];
+
+  @override
+  List<Object?> get settings => [period];
+
+  @override
+  IndicatorFormat get format => IndicatorFormat.price;
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) =>
+      IndicatorSeries([demaSeries(candles, period)]);
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      theme.getEMAColor(ordinal);
+}
+
+/// Triple exponential moving average, drawn over the candles.
+class TemaIndicator extends Indicator {
+  /// Creates a TEMA over [period] candles.
+  TemaIndicator({this.period = 20, Color? color})
+    : super(colors: color == null ? null : [color]);
+
+  /// How many candles each nested average covers.
+  final int period;
+
+  @override
+  IndicatorPlacement get placement => IndicatorPlacement.overlay;
+
+  @override
+  String get name => 'TEMA';
+
+  @override
+  String get label => 'TEMA($period)';
+
+  @override
+  List<IndicatorLine> get lines => [IndicatorLine('TEMA')];
+
+  @override
+  List<Object?> get settings => [period];
+
+  @override
+  IndicatorFormat get format => IndicatorFormat.price;
+
+  @override
+  IndicatorSeries compute(List<KLineEntity> candles) =>
+      IndicatorSeries([temaSeries(candles, period)]);
+
+  @override
+  Color defaultColor(int line, ChartColors theme, int ordinal) =>
+      theme.getEMAColor(ordinal);
+}

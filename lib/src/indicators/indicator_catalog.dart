@@ -755,6 +755,26 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     ),
   ),
   IndicatorType(
+    name: 'DEMA',
+    description: 'Double EMA: an exponential average with less lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => DemaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'TEMA',
+    description: 'Triple EMA: an exponential average with even less lag.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => TemaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
     name: 'StochRSI',
     description: 'Stochastic RSI: where the RSI sits in its own range.',
     placement: IndicatorPlacement.pane,

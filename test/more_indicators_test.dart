@@ -98,4 +98,26 @@ void main() {
       expect(indicatorCatalog.any((t) => t.name == 'ULCER'), isTrue);
     });
   });
+
+  group('DEMA and TEMA', () {
+    test('track a straight ramp more closely than an EMA', () {
+      final close = ramp.last.close;
+      final ema = EmaIndicator(period: 10).compute(ramp).lines[0].last!;
+      final dema = DemaIndicator(period: 10).compute(ramp).lines[0];
+      final tema = TemaIndicator(period: 10).compute(ramp).lines[0];
+
+      expect(dema[17], isNull);
+      expect(tema[26], isNull);
+      expect((close - dema.last!).abs(), lessThan((close - ema).abs()));
+      expect(tema.last!, closeTo(close, 1e-3));
+    });
+
+    test('are listed in the catalog and told apart by period', () {
+      expect(DemaIndicator(period: 5), isNot(equals(DemaIndicator(period: 9))));
+      expect(DemaIndicator(period: 5), isNot(equals(TemaIndicator(period: 5))));
+      for (final name in ['DEMA', 'TEMA']) {
+        expect(indicatorCatalog.any((t) => t.name == name), isTrue);
+      }
+    });
+  });
 }
