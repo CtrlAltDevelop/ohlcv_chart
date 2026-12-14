@@ -1023,6 +1023,17 @@ class ChartPainter extends BaseChartPainter {
     return Offset(translateXtoX(getX(index)), getMainY(price));
   }
 
+  /// Whether a shape spanning [minX] to [maxX] lies wholly outside the plot.
+  ///
+  /// Such a shape paints nothing the clip would not throw away, so the painter
+  /// skips its draw calls. The margin covers a stroke's width and a selection
+  /// handle. A shape with a label is never culled: a label hangs off the shape
+  /// by an amount only its text layout knows.
+  bool _beyondPlot(double minX, double maxX) =>
+      maxX < mPlotLeft - _cullMargin || minX > mPlotRight + _cullMargin;
+
+  static const double _cullMargin = 32.0;
+
   void drawHorizontalLines(Canvas canvas, Size size) {
     for (final line in _withDraft(horizontalLines)) {
       final y = getMainY(line.price);
@@ -1093,6 +1104,7 @@ class ChartPainter extends BaseChartPainter {
       if (index == null) continue;
 
       final x = translateXtoX(getX(index));
+      if (_beyondPlot(x, x)) continue;
       strokeChartLine(
         canvas,
         Offset(x, mTopPadding),
@@ -1208,6 +1220,7 @@ class ChartPainter extends BaseChartPainter {
       final corner2 = _anchor(box.time2, box.price2);
       if (corner2 == null) continue;
       final rect = Rect.fromPoints(corner1, corner2);
+      if (!box.showLabel && _beyondPlot(rect.left, rect.right)) continue;
 
       canvas.drawRect(rect, Paint()..color = box.fillColor);
       for (final (a, b) in [
@@ -1411,6 +1424,8 @@ class ChartPainter extends BaseChartPainter {
       final corner2 = _anchor(oval.time2, oval.price2);
       if (corner2 == null) continue;
       final rect = Rect.fromPoints(corner1, corner2);
+      final labelled = oval.showLabel && oval.label != null;
+      if (!labelled && _beyondPlot(rect.left, rect.right)) continue;
 
       canvas.drawOval(rect, Paint()..color = oval.fillColor);
       canvas.drawOval(
@@ -1455,6 +1470,15 @@ class ChartPainter extends BaseChartPainter {
         strokeChartLine(canvas, a, b, triangle);
         drawLineHandle(canvas, a, triangle);
         drawLineHandle(canvas, b, triangle);
+        continue;
+      }
+
+      final labelled = triangle.showLabel && triangle.label != null;
+      if (!labelled &&
+          _beyondPlot(
+            math.min(a.dx, math.min(b.dx, c.dx)),
+            math.max(a.dx, math.max(b.dx, c.dx)),
+          )) {
         continue;
       }
 
