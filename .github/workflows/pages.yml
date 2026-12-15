@@ -1,4 +1,4 @@
-# Publishes the example app to https://ctrlaltdevelop.github.io/ohlcv_chart/
+# Publishes the example app to https://ctrlaltdev.me/ohlcv_chart/
 # when a pull request is merged into main.
 # Repo Settings → Pages → Source must be "GitHub Actions".
 
