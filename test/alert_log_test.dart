@@ -33,4 +33,12 @@ void main() {
     expect(log.entries, isEmpty);
     expect(calls, 2);
   });
+
+  test('tear-off fits onDrawingAlert and logs the crossed level', () {
+    final log = AlertLog();
+    final void Function(ChartLine, KLineEntity, double) report = log.record;
+    report(HorizontalLine(price: 5), candle(6), 4.5);
+
+    expect(log.entries.single.price, 4.5);
+  });
 }

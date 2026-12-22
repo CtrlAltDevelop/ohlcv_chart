@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    assignees:
+      - CtrlAltDevelop
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly
+  - package-ecosystem: pub
+    assignees:
+      - CtrlAltDevelop
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly

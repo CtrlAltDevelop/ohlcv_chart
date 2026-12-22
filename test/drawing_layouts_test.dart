@@ -39,4 +39,20 @@ void main() {
     expect(layouts.remove('a'), isTrue);
     expect(layouts.remove('a'), isFalse);
   });
+
+  test('out-of-range numbers fall back instead of throwing', () {
+    for (final field in [
+      '"startTime":1e999',
+      '"startTime":1e30',
+      '"color":1e999',
+      '"price":1e999',
+      '"thickness":-1e999',
+    ]) {
+      final layouts = DrawingLayouts.decode(
+        '{"a":{"drawings":[{"type":"horizontal",$field}]}}',
+      );
+      expect(layouts.load('a')!.length, 1, reason: field);
+      expect(layouts.encode, returnsNormally, reason: field);
+    }
+  });
 }

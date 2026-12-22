@@ -25,8 +25,10 @@ void main() {
     test('is complete only when the value has reached a usable total', () {
       expect(_items[0].isComplete, isFalse);
       expect(_items[1].isComplete, isTrue);
-      expect(const ProgressItem(label: 'x', value: 5, total: 0).isComplete,
-          isFalse);
+      expect(
+        const ProgressItem(label: 'x', value: 5, total: 0).isComplete,
+        isFalse,
+      );
     });
 
     test('a complete row takes completeColor unless it names its own', () {
@@ -37,11 +39,14 @@ void main() {
       expect(chart.fillColorOf(_items[1]), done);
       expect(
         chart.fillColorOf(
-            const ProgressItem(label: 'x', value: 9, total: 9, color: own)),
+          const ProgressItem(label: 'x', value: 9, total: 9, color: own),
+        ),
         own,
       );
-      expect(const ProgressBars(items: _items).fillColorOf(_items[1]),
-          const ProgressBars(items: _items).color);
+      expect(
+        const ProgressBars(items: _items).fillColorOf(_items[1]),
+        const ProgressBars(items: _items).color,
+      );
     });
 
     test('the target sits on the same scale as the value', () {

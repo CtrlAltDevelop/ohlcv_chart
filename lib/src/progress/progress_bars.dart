@@ -329,9 +329,7 @@ class ProgressBars extends StatefulWidget {
   /// The fill colour of [item]: its own, else [completeColor] once it is
   /// complete, else [color].
   Color fillColorOf(ProgressItem item) =>
-      item.color ??
-      (item.isComplete ? completeColor : null) ??
-      color;
+      item.color ?? (item.isComplete ? completeColor : null) ?? color;
 
   /// How tall the chart is in a box that sets no height.
   double get intrinsicHeight => items.isEmpty

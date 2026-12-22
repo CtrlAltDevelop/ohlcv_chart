@@ -240,17 +240,28 @@ class _ChartOverviewState extends State<ChartOverview> {
             onHorizontalDragCancel: () => _grab = _Grab.none,
             onTapDown: (d) => _onDown(d.localPosition, width),
             onTapUp: (_) => _grab = _Grab.none,
+            // The history sits behind its own boundary, so moving the window
+            // over it does not draw every candle again.
             child: CustomPaint(
               size: Size(width, widget.height),
-              painter: _OverviewPainter(
-                candles: widget.candles,
-                lastClose: widget.candles.isEmpty
-                    ? null
-                    : widget.candles.last.close,
+              foregroundPainter: _WindowPainter(
+                count: widget.candles.length,
                 colors: colors,
                 firstVisible: range?.firstIndex,
                 lastVisible: range?.lastIndex,
-                padding: widget.padding,
+              ),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(width, widget.height),
+                  painter: _HistoryPainter(
+                    candles: widget.candles,
+                    lastClose: widget.candles.isEmpty
+                        ? null
+                        : widget.candles.last.close,
+                    colors: colors,
+                    padding: widget.padding,
+                  ),
+                ),
               ),
             ),
           );
@@ -263,15 +274,12 @@ class _ChartOverviewState extends State<ChartOverview> {
 /// What a drag on the strip is moving.
 enum _Grab { none, window, left, right }
 
-/// Draws the history as a filled line, with everything outside the window
-/// washed over.
-class _OverviewPainter extends CustomPainter {
-  const _OverviewPainter({
+/// Draws the history as a filled line.
+class _HistoryPainter extends CustomPainter {
+  const _HistoryPainter({
     required this.candles,
     required this.lastClose,
     required this.colors,
-    required this.firstVisible,
-    required this.lastVisible,
     required this.padding,
   });
 
@@ -282,8 +290,6 @@ class _OverviewPainter extends CustomPainter {
   /// say whether the newest candle has moved.
   final double? lastClose;
   final ChartColors colors;
-  final int? firstVisible;
-  final int? lastVisible;
   final EdgeInsets padding;
 
   @override
@@ -326,13 +332,40 @@ class _OverviewPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2,
       );
+  }
 
+  @override
+  bool shouldRepaint(_HistoryPainter old) =>
+      old.candles.length != candles.length ||
+      old.lastClose != lastClose ||
+      !identical(old.candles, candles) ||
+      old.colors != colors ||
+      old.padding != padding;
+}
+
+/// Washes over everything outside the window, and brackets the window itself.
+class _WindowPainter extends CustomPainter {
+  const _WindowPainter({
+    required this.count,
+    required this.colors,
+    required this.firstVisible,
+    required this.lastVisible,
+  });
+
+  final int count;
+  final ChartColors colors;
+  final int? firstVisible;
+  final int? lastVisible;
+
+  @override
+  void paint(Canvas canvas, Size size) {
     final first = firstVisible;
     final last = lastVisible;
-    if (first == null || last == null) return;
+    if (count < 2 || size.width <= 0 || first == null || last == null) return;
 
-    final left = xOf(first.clamp(0, candles.length - 1));
-    final right = xOf(last.clamp(0, candles.length - 1));
+    double xOf(int index) => index / (count - 1) * size.width;
+    final left = xOf(first.clamp(0, count - 1));
+    final right = xOf(last.clamp(0, count - 1));
 
     // Wash over what is not on screen, so the window reads as the lit part.
     //
@@ -372,11 +405,9 @@ class _OverviewPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OverviewPainter old) =>
+  bool shouldRepaint(_WindowPainter old) =>
       old.firstVisible != firstVisible ||
       old.lastVisible != lastVisible ||
-      old.candles.length != candles.length ||
-      old.lastClose != lastClose ||
-      !identical(old.candles, candles) ||
+      old.count != count ||
       old.colors != colors;
 }

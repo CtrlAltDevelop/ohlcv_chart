@@ -117,7 +117,7 @@ abstract final class LineJson {
     String key = 'color',
   ]) {
     final value = json[key];
-    return value is num ? Color(value.toInt()) : fallback;
+    return value is num && value.isFinite ? Color(value.toInt()) : fallback;
   }
 
   /// The number at [key], or [fallback] when it is missing.
@@ -127,7 +127,7 @@ abstract final class LineJson {
     double fallback = 0,
   ]) {
     final value = json[key];
-    return value is num ? value.toDouble() : fallback;
+    return value is num && value.isFinite ? value.toDouble() : fallback;
   }
 
   /// The number at [key], or null when it is missing.
@@ -183,7 +183,8 @@ abstract final class LineJson {
   static DateTime? time(Map<String, dynamic> json, String key) {
     final value = json[key];
     if (value is String) return DateTime.tryParse(value);
-    if (value is num) {
+    // 8.64e15 is the furthest instant DateTime can hold.
+    if (value is num && value.abs() <= 8.64e15) {
       return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true);
     }
     return null;
@@ -195,7 +196,7 @@ abstract final class LineJson {
     if (value is! List) return null;
     return [
       for (final entry in value)
-        if (entry is num) entry.toDouble(),
+        if (entry is num && entry.isFinite) entry.toDouble(),
     ];
   }
 }

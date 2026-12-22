@@ -1,3 +1,34 @@
+## 3.5.0 - 2026-12-22
+
+### Added
+
+- Indicators, each in `indicatorCatalog`: `SqueezeMomentumIndicator`,
+  `KamaIndicator`, `AlligatorIndicator`, `FisherIndicator`,
+  `AccumulationDistributionIndicator` and `CandlePatternIndicator`, with
+  `squeezeSeries`, `kamaSeries`, `alligatorSeries`, `fisherSeries`,
+  `accumulationDistributionSeries` and `detectCandlePatterns`.
+- `autoSupportResistance` — support and resistance levels from swing points.
+- `candlesFromCsv` — candles from CSV.
+- `KChartWidget.keyboardNavigation` — keyboard pan and zoom (off by default).
+- `KChartWidget.semanticSummary` and `chartSummary` — a screen-reader summary of
+  the candles in view and the latest price (off by default).
+
+### Changed
+
+- `AlertLog.record` takes the crossed level as an optional third argument, and
+  so logs exactly that level when passed to `onDrawingAlert`.
+- `candlesToCsv` quotes headers that contain commas, quotes or newlines.
+- A vertical drag on the chart's bottom zoom strip no longer zooms.
+- `ChartOverview` keeps its history line on its own layer, drawing anchors are
+  found through the candle index, and comparisons are realigned only when
+  candle times or compared points change.
+
+### Fixed
+
+- `onDrawingAlert: log.record` did not compile.
+- Restoring drawings threw on out-of-range numbers or times; such fields now
+  take their defaults.
+
 ## 3.4.0 - 2026-12-14
 
 ### Added
