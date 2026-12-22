@@ -1,15 +1,20 @@
 # ohlcv_chart
 
-**[Try the live demo →](https://ctrlaltdev.me/ohlcv_chart/)** — the example app, running in your browser.
+<p align="center">
+  <a href="https://ctrlaltdev.me/ohlcv_chart/">
+    <img src="https://img.shields.io/badge/%E2%96%B6_LIVE_DEMO-Try_it_in_your_browser-0175C2?style=for-the-badge&logo=flutter&logoColor=white&labelColor=0F172A" alt="Live demo: try it in your browser" height="44">
+  </a>
+</p>
 
 [![pub package](https://img.shields.io/pub/v/ohlcv_chart.svg)](https://pub.dev/packages/ohlcv_chart)
 [![pub points](https://img.shields.io/pub/points/ohlcv_chart)](https://pub.dev/packages/ohlcv_chart/score)
-[![CI](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml)
+[![pub likes](https://img.shields.io/pub/likes/ohlcv_chart)](https://pub.dev/packages/ohlcv_chart/score)
+[![CI](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/ohlcv_chart/actions/workflows/ci.yml?query=branch%3Amain)
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/ohlcv_chart/blob/main/LICENSE)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/ohlcv_chart/)
 [![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.44-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/ohlcv_chart/)
-[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/ohlcv_chart)](https://github.com/CtrlAltDevelop/ohlcv_chart/commits)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/ohlcv_chart/main)](https://github.com/CtrlAltDevelop/ohlcv_chart/commits/main)
 
 Candlestick charts for Flutter, with indicators, drawing tools and a library of
 other chart types. Pure `CustomPainter` — no WebView, no JavaScript bridge.
