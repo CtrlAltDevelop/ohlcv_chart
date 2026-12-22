@@ -306,6 +306,11 @@ void main() {
 
       expect(identical(after, before), isFalse, reason: 'nothing rebuilt');
       expect(after.shouldRepaint(before), isTrue);
+
+      // Only the window moving leaves the drawn history alone.
+      controller.hostChanged();
+      await tester.pumpAndSettle();
+      expect(overviewPainter().shouldRepaint(after), isFalse);
     });
   });
 }
