@@ -44,6 +44,9 @@ KChartWidget(
 | `ZigZagIndicator` | `depth` (minimum swing size, in percent) |
 | `FibonacciIndicator` | `depth`, `ratios`; retracement of the latest swing |
 | `ElliottWaveIndicator` | `depth`; labels swings `1`–`5` and `A`–`C` |
+| `KamaIndicator` | `period`; Kaufman adaptive moving average |
+| `AlligatorIndicator` | —; Williams Alligator jaw, teeth and lips |
+| `CandlePatternIndicator` | —; marks doji, hammer, shooting star, engulfing and morning/evening star |
 
 | Pane | Settings |
 | --- | --- |
@@ -68,6 +71,9 @@ KChartWidget(
 | `TrixIndicator` | `period`, `signalPeriod` |
 | `VolumeMaIndicator` | `period` |
 | `AwesomeIndicator` | `fast`, `slow` |
+| `SqueezeMomentumIndicator` | `period`; momentum bars, with a dot on zero while the bands sit inside the Keltner channel |
+| `FisherIndicator` | `period`; Fisher Transform and its trigger |
+| `AccumulationDistributionIndicator` | —; running volume weighted by where each candle closed |
 
 ![A zigzag, Fibonacci retracement and Elliott wave labels](https://raw.githubusercontent.com/CtrlAltDevelop/ohlcv_chart/main/screenshots/swings.png)
 

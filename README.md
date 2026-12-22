@@ -28,7 +28,7 @@ Free for any use, with no paid tier.
 
 - **Candlestick chart** — eight chart types, Heikin-Ashi, Renko, Kagi and more,
   four price scales, sessions, comparison overlays and bar replay.
-- **40 indicators** — overlays and stacked panes, each a configured instance,
+- **46 indicators** — overlays and stacked panes, each a configured instance,
   with higher-timeframe values that never repaint.
 - **29 drawing tools** — Fibonacci, channels, patterns and positions, with an
   editor, undo/redo, alerts and JSON persistence.
@@ -39,6 +39,18 @@ Free for any use, with no paid tier.
 - **Fully themeable** — `ChartStyle`, `ChartColors` and `ChartTranslations`.
 
 See the [full feature list](doc/features.md), the [gallery](doc/gallery.md) and the [live demo](https://ctrlaltdev.me/ohlcv_chart/).
+
+## New in 3.5
+
+- **Indicators** — Squeeze Momentum, KAMA, Williams Alligator, Fisher
+  Transform, Accumulation/Distribution and candlestick pattern markers
+  (`detectCandlePatterns` gives the list without a chart).
+- **`autoSupportResistance`** — levels price keeps turning at, as horizontal
+  lines.
+- **`candlesFromCsv`** — reads candles back from CSV.
+- **`keyboardNavigation: true`** — arrows, `+`/`-`, Home and End pan and zoom a
+  focused chart.
+- **`semanticSummary: chartSummary`** — tells screen readers what is in view.
 
 ## Installation
 
@@ -83,7 +95,7 @@ Screenshots and a reference page for every chart are in the
 
 - **Chart types** — [candles, Heikin-Ashi, Renko, Kagi and more](doc/chart-types.md),
   [symbol comparison](doc/comparison.md), [bar replay](doc/bar-replay.md)
-- **Indicators** — [40 overlays and stacked panes](doc/indicators.md),
+- **Indicators** — [46 overlays and stacked panes](doc/indicators.md),
   [panes](doc/panes.md)
 - **Drawing tools and trading** — [29 drawing tools](doc/drawing-tools.md),
   [line editor](doc/line-editor.md),
