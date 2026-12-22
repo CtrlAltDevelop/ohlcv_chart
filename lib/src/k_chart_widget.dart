@@ -4877,6 +4877,8 @@ class _KChartWidgetState extends State<KChartWidget>
         cursor: SystemMouseCursors.resizeLeftRight,
         child: Listener(
           onPointerMove: (event) {
+            // A vertical drag that merely starts here is not a zoom.
+            if (event.delta.dx.abs() <= event.delta.dy.abs()) return;
             if (event.delta.dx.isNegative) {
               mScaleX += 0.005;
             } else {
