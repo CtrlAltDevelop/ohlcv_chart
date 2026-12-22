@@ -4037,9 +4037,9 @@ class _KChartWidgetState extends State<KChartWidget>
     final end = regression.time2;
     if (candles == null || end == null) return null;
 
-    final from = candles.indexWhere((e) => e.dateTime == regression.time1);
-    final to = candles.indexWhere((e) => e.dateTime == end);
-    if (from == -1 || to == -1) return null;
+    final from = _candleIndex.indexOf(candles, regression.time1);
+    final to = _candleIndex.indexOf(candles, end);
+    if (from == null || to == null) return null;
     return fitRegression(candles, from, to);
   }
 
@@ -4073,8 +4073,8 @@ class _KChartWidgetState extends State<KChartWidget>
   double? _canvasX(DateTime time) {
     final candles = _candlesInPlay;
     if (candles == null) return null;
-    final index = candles.indexWhere((e) => e.dateTime == time);
-    if (index == -1) return null;
+    final index = _candleIndex.indexOf(candles, time);
+    if (index == null) return null;
     return painter.translateXtoX(painter.getX(index));
   }
 
@@ -4082,8 +4082,8 @@ class _KChartWidgetState extends State<KChartWidget>
   Offset? _canvasPoint(DateTime? time, double? price) {
     final candles = _candlesInPlay;
     if (candles == null || time == null || price == null) return null;
-    final index = candles.indexWhere((e) => e.dateTime == time);
-    if (index == -1) return null;
+    final index = _candleIndex.indexOf(candles, time);
+    if (index == null) return null;
     return Offset(
       painter.translateXtoX(painter.getX(index)),
       painter.getMainY(price),
@@ -4142,11 +4142,7 @@ class _KChartWidgetState extends State<KChartWidget>
     final candles = _candlesInPlay;
     if (candles == null || line == null) return null;
 
-    int? indexOf(DateTime? time) {
-      if (time == null) return null;
-      final index = candles.indexWhere((e) => e.dateTime == time);
-      return index == -1 ? null : index;
-    }
+    int? indexOf(DateTime? time) => _candleIndex.indexOf(candles, time);
 
     switch (line) {
       case FreehandDrawing stroke:
