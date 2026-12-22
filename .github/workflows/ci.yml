@@ -18,7 +18,7 @@ permissions: {}
 jobs:
   test:
     name: Test
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-test.yml@v1.2.2
     permissions:
       contents: read
     with:
