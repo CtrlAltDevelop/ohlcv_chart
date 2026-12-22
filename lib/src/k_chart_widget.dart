@@ -1685,10 +1685,7 @@ class _KChartWidgetState extends State<KChartWidget>
       _candlesInPlay,
       cache: _indicatorCache,
     );
-    _resolvedComparisons = resolveComparisons(
-      _candlesInPlay ?? const [],
-      widget.comparisons,
-    );
+    _resolveComparisons();
     // Lining events up means handing over every candle's timestamp, which is a
     // list as long as the history — built afresh every time a tick moves the
     // newest candle. A chart with no events has nothing to line up.
@@ -1702,6 +1699,30 @@ class _KChartWidgetState extends State<KChartWidget>
     _resolvedFrom = _candleFingerprint;
     _resolvedIndicators = List<Indicator>.of(widget.indicators);
     _resolvedComparisonsFrom = List<ComparisonSeries>.of(widget.comparisons);
+  }
+
+  /// What the current alignment depends on: the candles' times, and each
+  /// compared series' own points.
+  List<Object?> _alignedFrom = const [];
+
+  /// Realigns the comparisons only when something they are lined up by moved.
+  /// A tick that only changes the newest candle's prices does not.
+  void _resolveComparisons() {
+    final candles = _candlesInPlay ?? const <KLineEntity>[];
+    final from = <Object?>[
+      identityHashCode(candles),
+      candles.length,
+      candles.isEmpty ? null : candles.first.dateTime,
+      candles.isEmpty ? null : candles.last.dateTime,
+      for (final series in widget.comparisons) ...[
+        identityHashCode(series),
+        series.points.length,
+        series.points.isEmpty ? null : series.points.last,
+      ],
+    ];
+    if (listEquals(from, _alignedFrom)) return;
+    _alignedFrom = from;
+    _resolvedComparisons = resolveComparisons(candles, widget.comparisons);
   }
 
   bool get _indicatorsAreStale {

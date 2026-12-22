@@ -415,4 +415,33 @@ void main() {
       expect(colors.getComparisonColor(0), colors.defaultTextColor);
     });
   });
+
+  testWidgets('a price-only tick keeps the alignment, a new candle redoes it', (
+    tester,
+  ) async {
+    final data = _candles();
+    final series = ComparisonSeries(
+      label: 'ETH',
+      points: [(time: _at(0), value: 50)],
+    );
+    await tester.pumpWidget(_chart(data, [series]));
+    final before = _painterOf(tester).comparisons.single.values;
+
+    data.last.close += 1;
+    await tester.pumpWidget(_chart(data, [series]));
+    expect(_painterOf(tester).comparisons.single.values, same(before));
+
+    data.add(
+      KLineEntity.fromCustom(
+        open: 1,
+        high: 2,
+        low: 1,
+        close: 2,
+        vol: 1,
+        dateTime: _at(data.length),
+      ),
+    );
+    await tester.pumpWidget(_chart(data, [series]));
+    expect(_painterOf(tester).comparisons.single.values, hasLength(data.length));
+  });
 }
