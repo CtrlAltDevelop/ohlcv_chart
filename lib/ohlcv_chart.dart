@@ -23,5 +23,6 @@ export 'src/indicators/more_indicators.dart';
 export 'src/indicators/trend_indicators.dart';
 export 'src/indicators/candle_patterns.dart';
 export 'src/import_csv.dart';
+export 'src/chart_summary.dart';
 export 'src/utils/lttb.dart';
 export 'src/entity/horizontal_line.dart';

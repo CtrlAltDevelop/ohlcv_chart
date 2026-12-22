@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'chart_controller.dart';
 import 'chart_event.dart';
 import 'chart_menu.dart';
+import 'chart_summary.dart';
 import 'visible_range.dart';
 import 'comparison.dart';
 import 'replay_controller.dart';
@@ -275,6 +276,8 @@ class KChartWidget extends StatefulWidget {
     this.zoomEnabled = true,
     this.replay,
     this.enableKeyboardShortcuts = true,
+    this.keyboardNavigation = false,
+    this.semanticSummary,
     this.crosshairOnHover = true,
     this.showOhlcLegend = false,
     this.priceAxisScale = PriceAxisScale.linear,
@@ -410,6 +413,18 @@ class KChartWidget extends StatefulWidget {
   /// Left null, the chart reads the per-kind lists and the host owns them, as
   /// it always has.
   final ChartDrawingController? drawingController;
+
+  /// Whether the chart can be focused (by Tab or a press) and then driven by
+  /// keys: left and right pan, up and down (or `+` and `-`) zoom, Home shows
+  /// the oldest candles and End the newest.
+  ///
+  /// Panning follows [scrollEnabled] and zooming follows [zoomEnabled].
+  final bool keyboardNavigation;
+
+  /// Describes the candles in view to screen readers, or null to say nothing.
+  ///
+  /// Pass [chartSummary] for an English sentence, or a builder of your own.
+  final ChartSummaryBuilder? semanticSummary;
 
   /// Lets the chart claim ⌘Z, ⇧⌘Z and Delete while a drawing is selected.
   ///
@@ -1323,6 +1338,96 @@ class _KChartWidgetState extends State<KChartWidget>
         context.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
+  final FocusNode _focusNode = FocusNode(debugLabel: 'KChartWidget');
+
+  /// How much of the window one arrow press moves, and how much it zooms.
+  static const double _keyPanStep = 0.1;
+  static const double _keyZoomStep = 1.2;
+
+  KeyEventResult _onNavigationKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || !_laidOut || _isCommandPressed) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final step = painter.mWidth / mScaleX * _keyPanStep;
+    final pan = <LogicalKeyboardKey, double>{
+      LogicalKeyboardKey.arrowLeft: mScrollX + step,
+      LogicalKeyboardKey.arrowRight: mScrollX - step,
+      LogicalKeyboardKey.home: double.infinity,
+      LogicalKeyboardKey.end: 0,
+    }[key];
+    if (pan != null) {
+      if (!widget.scrollEnabled) return KeyEventResult.ignored;
+      _stopAnimation(needNotify: false);
+      mScrollX = pan.clamp(0.0, _maxScrollAt(mScaleX));
+      _maybeLoadMore();
+      notifyChanged();
+      return KeyEventResult.handled;
+    }
+
+    final zoom = switch (key) {
+      LogicalKeyboardKey.arrowUp ||
+      LogicalKeyboardKey.equal ||
+      LogicalKeyboardKey.add ||
+      LogicalKeyboardKey.numpadAdd => _keyZoomStep,
+      LogicalKeyboardKey.arrowDown ||
+      LogicalKeyboardKey.minus ||
+      LogicalKeyboardKey.numpadSubtract => 1 / _keyZoomStep,
+      _ => null,
+    };
+    if (zoom == null || !widget.zoomEnabled) return KeyEventResult.ignored;
+    setChartScale(mScaleX * zoom);
+    return KeyEventResult.handled;
+  }
+
+  /// What [KChartWidget.semanticSummary] last said.
+  final ValueNotifier<String> _summary = ValueNotifier<String>('');
+  bool _summaryPending = false;
+
+  /// Rewritten once the frame is done, since the window is known by painting.
+  void _updateSummary() {
+    if (widget.semanticSummary == null || _summaryPending) return;
+    _summaryPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _summaryPending = false;
+      final build = widget.semanticSummary;
+      final candles = _candlesInPlay;
+      final range = mounted ? chartVisibleRange : null;
+      if (build == null || candles == null || range == null) return;
+      _summary.value = build(
+        candles.sublist(range.firstIndex, range.lastIndex + 1),
+        candles.last,
+      );
+    });
+  }
+
+  /// Adds the focus and screen-reader wrappers that were asked for.
+  Widget _accessible(Widget chart) {
+    var result = chart;
+    if (widget.keyboardNavigation) {
+      result = Focus(
+        focusNode: _focusNode,
+        onKeyEvent: _onNavigationKey,
+        child: Listener(
+          // The chart's MouseRegion is not opaque, so a deferring listener
+          // would never hear the press.
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _focusNode.requestFocus(),
+          child: result,
+        ),
+      );
+    }
+    if (widget.semanticSummary != null) {
+      result = ValueListenableBuilder<String>(
+        valueListenable: _summary,
+        child: result,
+        builder: (context, summary, child) =>
+            Semantics(container: true, label: summary, child: child),
+      );
+    }
+    return result;
+  }
+
   bool _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
 
@@ -1839,6 +1944,8 @@ class _KChartWidgetState extends State<KChartWidget>
     _curve?.dispose();
     _crosshairRepaint.dispose();
     _marksRepaint.dispose();
+    _focusNode.dispose();
+    _summary.dispose();
     super.dispose();
   }
 
@@ -2475,457 +2582,461 @@ class _KChartWidgetState extends State<KChartWidget>
     _checkAlerts();
     _reportVisibleRange();
     _reportCrosshair();
+    _updateSummary();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        mHeight = constraints.maxHeight;
-        mWidth = constraints.maxWidth;
+    return _accessible(
+      LayoutBuilder(
+        builder: (context, constraints) {
+          mHeight = constraints.maxHeight;
+          mWidth = constraints.maxWidth;
 
-        final baseDimension = BaseDimension(
-          mBaseHeight: _resolveBaseHeight(constraints.maxHeight),
-          volHidden: widget.volHidden,
-          paneCount: _resolved.panes.length,
-          legendRowCount: _legendRowCount,
-          paneHeights: _effectivePaneHeights,
-          volHeight: _volumeHeightOverride,
-        );
+          final baseDimension = BaseDimension(
+            mBaseHeight: _resolveBaseHeight(constraints.maxHeight),
+            volHidden: widget.volHidden,
+            paneCount: _resolved.panes.length,
+            legendRowCount: _legendRowCount,
+            paneHeights: _effectivePaneHeights,
+            volHeight: _volumeHeightOverride,
+          );
 
-        // Taken from the axis as it stands, which is last frame's fit: this
-        // runs before the painter for this frame is made, so the range
-        // captured is the one the user is already looking at. Held in a field
-        // rather than pushed through setState because it is read straight
-        // away, by the painter built just below.
-        if (!widget.lockPriceScale) {
-          _lockedPriceRange = null;
-        } else if (_lockedPriceRange == null && _laidOut) {
-          final min = painter.mMainMinValue;
-          final max = painter.mMainMaxValue;
-          if (min.isFinite && max.isFinite && max > min) {
-            _lockedPriceRange = (min, max);
+          // Taken from the axis as it stands, which is last frame's fit: this
+          // runs before the painter for this frame is made, so the range
+          // captured is the one the user is already looking at. Held in a field
+          // rather than pushed through setState because it is read straight
+          // away, by the painter built just below.
+          if (!widget.lockPriceScale) {
+            _lockedPriceRange = null;
+          } else if (_lockedPriceRange == null && _laidOut) {
+            final min = painter.mMainMinValue;
+            final max = painter.mMainMaxValue;
+            if (min.isFinite && max.isFinite && max > min) {
+              _lockedPriceRange = (min, max);
+            }
+          } else if (widget.lockedScaleFollowsPrice &&
+              _lockedPriceRange != null) {
+            _lockedPriceRange = _rangeFollowingPrice(_lockedPriceRange!);
           }
-        } else if (widget.lockedScaleFollowsPrice &&
-            _lockedPriceRange != null) {
-          _lockedPriceRange = _rangeFollowingPrice(_lockedPriceRange!);
-        }
 
-        _painterBuilt = true;
-        painter = ChartPainter(
-          widget.chartStyle,
-          widget.chartColors,
-          baseDimension: baseDimension,
-          drawings: _drawings,
-          signals: widget.signals,
-          timeFrame: widget.timeFrame,
-          emitInfoWindow: _emitInfoWindow,
-          xFrontPadding: widget.xFrontPadding,
-          isTrendLine: widget.isTrendLine,
-          selectY: mSelectY,
-          candles: _candlesInPlay,
-          scaleX: mScaleX,
-          scrollX: mScrollX,
-          selectX: mSelectX,
-          isLongPress: isLongPress,
-          isOnTap: isOnTap,
-          isHovering: _isHovering,
-          suppressCrosshair: _isDrawing || isDraggingHandle,
-          isTapShowInfoDialog: widget.isTapShowInfoDialog,
-          overlays: _resolved.overlays,
-          panes: _resolved.panes,
-          comparisons: _resolvedComparisons,
-          events: _resolvedEvents,
-          orders: _ordersInPlay,
-          openPositions: widget.positions,
-          volHidden: widget.volHidden,
-          // "Drawn as a line" is what this decides — whether the high-low
-          // extremes are marked, and whether the overlays and their legends
-          // have anything to sit over. An HLC area and a column chart both
-          // show a range per bar, so they are not lines for that purpose.
-          isLine: switch (_chartType) {
-            ChartType.line ||
-            ChartType.area ||
-            ChartType.baseline ||
-            ChartType.stepLine => true,
-            ChartType.candles ||
-            ChartType.bars ||
-            ChartType.hlcArea ||
-            ChartType.columns => false,
-          },
-          chartType: _chartType,
-          baselinePrice: widget.baselinePrice,
-          session: widget.session,
-          candleColor: widget.candleColor,
-          invertPriceAxis: widget.invertPriceAxis,
-          showAverageClose: widget.showAverageClose,
-          showHighLowOnAxis: widget.showHighLowOnAxis,
-          timeZoneOffset: widget.timeZoneOffset,
-          highlightedPane: _reorderingPane,
-          hideGrid: widget.hideGrid,
-          showNowPrice: widget.showNowPrice,
-          fixedLength: widget.fixedLength,
-          verticalTextAlignment: widget.verticalTextAlignment,
-          dateFormatter: widget.dateFormatter,
-          priceFormatter: widget.priceFormatter,
-          draftLine: _draft,
-          selectedLine: _selected,
-          selectedLines: _selection,
-          drawingStyle: widget.drawingStyle,
-          chartTranslations: widget.chartTranslations,
-          showOhlcLegend: widget.showOhlcLegend,
-          priceAxisScale: widget.priceAxisScale,
-          secondaryPriceAxisScale: widget.secondaryPriceAxisScale,
-          priceZoom: _priceZoom,
-          pricePan: _pricePan,
-          fixedPriceMin: _lockedPriceRange?.$1,
-          fixedPriceMax: _lockedPriceRange?.$2,
-          candleIndex: _candleIndex,
-          textCache: _textCache,
-        );
-        painter.marksOnOwnLayer = true;
+          _painterBuilt = true;
+          painter = ChartPainter(
+            widget.chartStyle,
+            widget.chartColors,
+            baseDimension: baseDimension,
+            drawings: _drawings,
+            signals: widget.signals,
+            timeFrame: widget.timeFrame,
+            emitInfoWindow: _emitInfoWindow,
+            xFrontPadding: widget.xFrontPadding,
+            isTrendLine: widget.isTrendLine,
+            selectY: mSelectY,
+            candles: _candlesInPlay,
+            scaleX: mScaleX,
+            scrollX: mScrollX,
+            selectX: mSelectX,
+            isLongPress: isLongPress,
+            isOnTap: isOnTap,
+            isHovering: _isHovering,
+            suppressCrosshair: _isDrawing || isDraggingHandle,
+            isTapShowInfoDialog: widget.isTapShowInfoDialog,
+            overlays: _resolved.overlays,
+            panes: _resolved.panes,
+            comparisons: _resolvedComparisons,
+            events: _resolvedEvents,
+            orders: _ordersInPlay,
+            openPositions: widget.positions,
+            volHidden: widget.volHidden,
+            // "Drawn as a line" is what this decides — whether the high-low
+            // extremes are marked, and whether the overlays and their legends
+            // have anything to sit over. An HLC area and a column chart both
+            // show a range per bar, so they are not lines for that purpose.
+            isLine: switch (_chartType) {
+              ChartType.line ||
+              ChartType.area ||
+              ChartType.baseline ||
+              ChartType.stepLine => true,
+              ChartType.candles ||
+              ChartType.bars ||
+              ChartType.hlcArea ||
+              ChartType.columns => false,
+            },
+            chartType: _chartType,
+            baselinePrice: widget.baselinePrice,
+            session: widget.session,
+            candleColor: widget.candleColor,
+            invertPriceAxis: widget.invertPriceAxis,
+            showAverageClose: widget.showAverageClose,
+            showHighLowOnAxis: widget.showHighLowOnAxis,
+            timeZoneOffset: widget.timeZoneOffset,
+            highlightedPane: _reorderingPane,
+            hideGrid: widget.hideGrid,
+            showNowPrice: widget.showNowPrice,
+            fixedLength: widget.fixedLength,
+            verticalTextAlignment: widget.verticalTextAlignment,
+            dateFormatter: widget.dateFormatter,
+            priceFormatter: widget.priceFormatter,
+            draftLine: _draft,
+            selectedLine: _selected,
+            selectedLines: _selection,
+            drawingStyle: widget.drawingStyle,
+            chartTranslations: widget.chartTranslations,
+            showOhlcLegend: widget.showOhlcLegend,
+            priceAxisScale: widget.priceAxisScale,
+            secondaryPriceAxisScale: widget.secondaryPriceAxisScale,
+            priceZoom: _priceZoom,
+            pricePan: _pricePan,
+            fixedPriceMin: _lockedPriceRange?.$1,
+            fixedPriceMax: _lockedPriceRange?.$2,
+            candleIndex: _candleIndex,
+            textCache: _textCache,
+          );
+          painter.marksOnOwnLayer = true;
 
-        return Stack(
-          children: [
-            MouseRegion(
-              opaque: false,
-              cursor: _appliedCursor = _hoverCursor,
-              onHover: (event) => _handleHover(event.localPosition),
-              onExit: (_) {
-                _lastHoverPosition = null;
-                if (_isPreviewing) _cancelDrawing();
-                _clearHoverCrosshair();
-              },
-              // Inside the MouseRegion, which otherwise keeps the raw pointer
-              // events from reaching a Listener above it.
-              child: Listener(
-                onPointerDown: (event) => _pointerDown = event.localPosition,
-                onPointerMove: (event) {
-                  if (_isDrawing && _draft is TwoPointDrawing) {
-                    mSelectX = event.localPosition.dx;
-                    mSelectY = event.localPosition.dy;
-                    notifyChanged();
-                  }
+          return Stack(
+            children: [
+              MouseRegion(
+                opaque: false,
+                cursor: _appliedCursor = _hoverCursor,
+                onHover: (event) => _handleHover(event.localPosition),
+                onExit: (_) {
+                  _lastHoverPosition = null;
+                  if (_isPreviewing) _cancelDrawing();
+                  _clearHoverCrosshair();
                 },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onSecondaryTapUp: (details) => _openContextMenu(
-                    details.localPosition,
-                    details.globalPosition,
-                  ),
-                  onTapUp: (details) {
-                    if (isLongPress) {
-                      isLongPress = false;
-                      _closeInfoWindow();
-                    }
-
-                    final pos = details.localPosition;
-
-                    if (!_isInChartArea(pos)) {
-                      _closeInfoWindow();
-                      _cancelDrawing();
-                      return;
-                    }
-
-                    if (_handlePriceScaleTap(pos)) {
+                // Inside the MouseRegion, which otherwise keeps the raw pointer
+                // events from reaching a Listener above it.
+                child: Listener(
+                  onPointerDown: (event) => _pointerDown = event.localPosition,
+                  onPointerMove: (event) {
+                    if (_isDrawing && _draft is TwoPointDrawing) {
+                      mSelectX = event.localPosition.dx;
+                      mSelectY = event.localPosition.dy;
                       notifyChanged();
-                      return;
-                    }
-
-                    // An event badge sits below the candles and is a small
-                    // target, so it is offered the tap before anything else
-                    // reads it as a selection or a drawing point.
-                    if (_handleEventTap(pos)) return;
-                    if (widget.currentDrawingTool == DrawingTool.none &&
-                        _handleTradingTap(pos)) {
-                      return;
-                    }
-
-                    if (widget.currentDrawingTool == DrawingTool.none) {
-                      _trySelectLine(pos);
-                      _handleReadoutTap(pos);
-                    } else {
-                      _handleDrawingTap(pos);
-                    }
-                    notifyChanged();
-                  },
-                  onLongPressStart: (details) {
-                    isOnTap = false;
-                    isLongPress = true;
-                    mSelectX = details.localPosition.dx;
-                    mSelectY = details.localPosition.dy.clampWithin(
-                      painter.mMainRect.top,
-                      painter.mMainRect.bottom,
-                    );
-
-                    if (widget.currentDrawingTool == DrawingTool.none) {
-                      _trySelectLine(details.localPosition);
-                    } else {
-                      _cancelDrawing();
-                    }
-                    notifyChanged();
-                  },
-                  onLongPressMoveUpdate: (details) {
-                    if (isDraggingHandle) {
-                      _applyHandleDrag(details.localPosition);
-                    } else if (widget.currentDrawingTool == DrawingTool.none) {
-                      // Only the crosshair follows the finger, so only its
-                      // layer is redrawn, the same as for a hovering mouse.
-                      mSelectX = details.localPosition.dx;
-                      mSelectY = details.localPosition.dy;
-                      _repaintCrosshair();
                     }
                   },
-                  onLongPressEnd: (_) {
-                    isLongPress = false;
-                    if (isDraggingHandle) _notifySelectedChanged();
-                    notifyChanged();
-                  },
-                  onScaleStart: (details) {
-                    _stopAnimation();
-                    final pos = details.localFocalPoint;
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onSecondaryTapUp: (details) => _openContextMenu(
+                      details.localPosition,
+                      details.globalPosition,
+                    ),
+                    onTapUp: (details) {
+                      if (isLongPress) {
+                        isLongPress = false;
+                        _closeInfoWindow();
+                      }
 
-                    if (widget.currentDrawingTool == DrawingTool.none) {
-                      // A press on a pane's edge resizes it; one on its legend
-                      // picks the pane up. Both are measured from where the
-                      // pointer went down, not from where the drag was
-                      // recognised.
-                      final pressed = _pointerDown ?? pos;
-                      final edge = _paneEdgeAt(pressed);
-                      if (edge != null) {
-                        _resizingPane = edge;
+                      final pos = details.localPosition;
+
+                      if (!_isInChartArea(pos)) {
+                        _closeInfoWindow();
+                        _cancelDrawing();
                         return;
                       }
-                      final grab = _paneGrabAt(pressed);
-                      if (grab != null) {
-                        _reorderingPane = grab;
-                        _reorderDelta = 0;
+
+                      if (_handlePriceScaleTap(pos)) {
                         notifyChanged();
                         return;
                       }
-                      // A drag that begins on the price labels stretches the
-                      // axis instead of scrolling the chart.
-                      if (_isOnPriceScale(pressed)) {
-                        _scalingPrice = true;
+
+                      // An event badge sits below the candles and is a small
+                      // target, so it is offered the tap before anything else
+                      // reads it as a selection or a drawing point.
+                      if (_handleEventTap(pos)) return;
+                      if (widget.currentDrawingTool == DrawingTool.none &&
+                          _handleTradingTap(pos)) {
                         return;
                       }
-                      // One that begins on a working order's line moves the
-                      // order, which is how it is amended from the chart.
-                      if (_grabOrder(pressed)) return;
-                    }
 
-                    if (widget.currentDrawingTool != DrawingTool.none) {
-                      // A drag that begins after the first point belongs to the
-                      // point still to come, so the anchor is left alone.
-                      if (!_awaitingSecondPoint && !_startDraft(pos)) {
-                        // Nowhere to anchor: drop the preview and let the drag
-                        // scroll the chart as usual.
-                        _resetDraft();
-                      }
-                    } else {
-                      _trySelectLine(pos);
-                      _onDragChanged(true);
-                    }
-                    notifyChanged();
-                  },
-                  onScaleUpdate: (details) {
-                    if (isLongPress) return;
-
-                    final resizing = _resizingPane;
-                    if (resizing != null) {
-                      _resizePane(resizing, details.focalPointDelta.dy);
-                      return;
-                    }
-                    if (_reorderingPane != null) {
-                      _reorderDelta += details.focalPointDelta.dy;
-                      notifyChanged();
-                      return;
-                    }
-                    if (_scalingPrice) {
-                      _zoomPriceScale(details.focalPointDelta.dy);
-                      return;
-                    }
-                    if (_draggingOrder != null) {
-                      _dragOrder(details.localFocalPoint);
-                      return;
-                    }
-
-                    if (details.scale != 1.0) {
-                      // Zoom. A pinch on a chart that cannot be zoomed is not
-                      // a scroll either, so it is dropped rather than falling
-                      // through to the pan below.
-                      if (!widget.zoomEnabled) return;
-                      mScaleX = (_lastScale * details.scale).clamp(0.1, 3.0);
-                      notifyChanged();
-                      return;
-                    }
-
-                    // Pan (drag)
-                    final pos = details.localFocalPoint;
-                    if (_isDrawing) {
-                      _extendDraft(pos);
-                    } else if (isDraggingHandle) {
-                      _applyHandleDrag(pos);
-                    } else {
-                      if (widget.scrollEnabled) {
-                        mScrollX += details.focalPointDelta.dx / mScaleX;
-                        mScrollX = mScrollX.clamp(
-                          0.0,
-                          BaseChartPainter.maxScrollX,
-                        );
-                        _maybeLoadMore();
-                      }
-                      // Only once the axis is already being held: while it
-                      // fits the window there is nothing to slide.
-                      if (widget.priceScaleDrag && _priceScaleIsManual) {
-                        _panPriceScale(details.focalPointDelta.dy);
-                      }
-                      notifyChanged();
-                    }
-                  },
-                  onScaleEnd: (details) {
-                    if (_scalingPrice) {
-                      _scalingPrice = false;
-                      return;
-                    }
-                    if (_draggingOrder != null) {
-                      _releaseOrder();
-                      return;
-                    }
-                    if (_resizingPane != null) {
-                      _resizingPane = null;
-                      notifyChanged();
-                      return;
-                    }
-                    if (_reorderingPane != null) {
-                      _finishPaneReorder();
-                      return;
-                    }
-
-                    if (_isDrawing) {
-                      // Letting go without a far end keeps the anchor on the
-                      // chart: the next tap finishes the line, so a press that
-                      // wandered a pixel or two costs nothing. A freehand
-                      // stroke is the exception — one that never moved is not a
-                      // stroke at all.
-                      if (!_draftIsIncomplete) {
-                        _commitDraft();
-                      } else if (_draft is FreehandDrawing) {
-                        _resetDraft();
+                      if (widget.currentDrawingTool == DrawingTool.none) {
+                        _trySelectLine(pos);
+                        _handleReadoutTap(pos);
                       } else {
-                        _awaitingSecondPoint = true;
+                        _handleDrawingTap(pos);
                       }
-                    }
+                      notifyChanged();
+                    },
+                    onLongPressStart: (details) {
+                      isOnTap = false;
+                      isLongPress = true;
+                      mSelectX = details.localPosition.dx;
+                      mSelectY = details.localPosition.dy.clampWithin(
+                        painter.mMainRect.top,
+                        painter.mMainRect.bottom,
+                      );
 
-                    if (isDraggingHandle) {
-                      isDraggingHandle = false;
-                      _notifySelectedChanged();
-                      _onDragChanged(false);
-                    }
+                      if (widget.currentDrawingTool == DrawingTool.none) {
+                        _trySelectLine(details.localPosition);
+                      } else {
+                        _cancelDrawing();
+                      }
+                      notifyChanged();
+                    },
+                    onLongPressMoveUpdate: (details) {
+                      if (isDraggingHandle) {
+                        _applyHandleDrag(details.localPosition);
+                      } else if (widget.currentDrawingTool ==
+                          DrawingTool.none) {
+                        // Only the crosshair follows the finger, so only its
+                        // layer is redrawn, the same as for a hovering mouse.
+                        mSelectX = details.localPosition.dx;
+                        mSelectY = details.localPosition.dy;
+                        _repaintCrosshair();
+                      }
+                    },
+                    onLongPressEnd: (_) {
+                      isLongPress = false;
+                      if (isDraggingHandle) _notifySelectedChanged();
+                      notifyChanged();
+                    },
+                    onScaleStart: (details) {
+                      _stopAnimation();
+                      final pos = details.localFocalPoint;
 
-                    isScale = false;
-                    _lastScale = mScaleX;
+                      if (widget.currentDrawingTool == DrawingTool.none) {
+                        // A press on a pane's edge resizes it; one on its legend
+                        // picks the pane up. Both are measured from where the
+                        // pointer went down, not from where the drag was
+                        // recognised.
+                        final pressed = _pointerDown ?? pos;
+                        final edge = _paneEdgeAt(pressed);
+                        if (edge != null) {
+                          _resizingPane = edge;
+                          return;
+                        }
+                        final grab = _paneGrabAt(pressed);
+                        if (grab != null) {
+                          _reorderingPane = grab;
+                          _reorderDelta = 0;
+                          notifyChanged();
+                          return;
+                        }
+                        // A drag that begins on the price labels stretches the
+                        // axis instead of scrolling the chart.
+                        if (_isOnPriceScale(pressed)) {
+                          _scalingPrice = true;
+                          return;
+                        }
+                        // One that begins on a working order's line moves the
+                        // order, which is how it is amended from the chart.
+                        if (_grabOrder(pressed)) return;
+                      }
 
-                    if (!_isDrawing &&
-                        !isDraggingHandle &&
-                        widget.scrollEnabled) {
-                      final velocity = details.velocity.pixelsPerSecond.dx;
-                      _onFling(velocity);
-                    } else {
-                      _onDragChanged(false);
-                    }
+                      if (widget.currentDrawingTool != DrawingTool.none) {
+                        // A drag that begins after the first point belongs to the
+                        // point still to come, so the anchor is left alone.
+                        if (!_awaitingSecondPoint && !_startDraft(pos)) {
+                          // Nowhere to anchor: drop the preview and let the drag
+                          // scroll the chart as usual.
+                          _resetDraft();
+                        }
+                      } else {
+                        _trySelectLine(pos);
+                        _onDragChanged(true);
+                      }
+                      notifyChanged();
+                    },
+                    onScaleUpdate: (details) {
+                      if (isLongPress) return;
 
-                    notifyChanged();
-                  },
-                  child: Stack(
-                    children: [
-                      // Two layers, each behind its own boundary: the chart,
-                      // which only has to be drawn again when what it is drawn
-                      // from changes, and the crosshair over it, which follows
-                      // the pointer. A mouse moving across the chart repaints
-                      // the second and leaves the first alone.
-                      RepaintBoundary(
-                        key: _paintKey,
-                        child: Stack(
-                          children: [
-                            RepaintBoundary(
-                              child: CustomPaint(
-                                size: Size.fromHeight(
-                                  baseDimension.mDisplayHeight,
+                      final resizing = _resizingPane;
+                      if (resizing != null) {
+                        _resizePane(resizing, details.focalPointDelta.dy);
+                        return;
+                      }
+                      if (_reorderingPane != null) {
+                        _reorderDelta += details.focalPointDelta.dy;
+                        notifyChanged();
+                        return;
+                      }
+                      if (_scalingPrice) {
+                        _zoomPriceScale(details.focalPointDelta.dy);
+                        return;
+                      }
+                      if (_draggingOrder != null) {
+                        _dragOrder(details.localFocalPoint);
+                        return;
+                      }
+
+                      if (details.scale != 1.0) {
+                        // Zoom. A pinch on a chart that cannot be zoomed is not
+                        // a scroll either, so it is dropped rather than falling
+                        // through to the pan below.
+                        if (!widget.zoomEnabled) return;
+                        mScaleX = (_lastScale * details.scale).clamp(0.1, 3.0);
+                        notifyChanged();
+                        return;
+                      }
+
+                      // Pan (drag)
+                      final pos = details.localFocalPoint;
+                      if (_isDrawing) {
+                        _extendDraft(pos);
+                      } else if (isDraggingHandle) {
+                        _applyHandleDrag(pos);
+                      } else {
+                        if (widget.scrollEnabled) {
+                          mScrollX += details.focalPointDelta.dx / mScaleX;
+                          mScrollX = mScrollX.clamp(
+                            0.0,
+                            BaseChartPainter.maxScrollX,
+                          );
+                          _maybeLoadMore();
+                        }
+                        // Only once the axis is already being held: while it
+                        // fits the window there is nothing to slide.
+                        if (widget.priceScaleDrag && _priceScaleIsManual) {
+                          _panPriceScale(details.focalPointDelta.dy);
+                        }
+                        notifyChanged();
+                      }
+                    },
+                    onScaleEnd: (details) {
+                      if (_scalingPrice) {
+                        _scalingPrice = false;
+                        return;
+                      }
+                      if (_draggingOrder != null) {
+                        _releaseOrder();
+                        return;
+                      }
+                      if (_resizingPane != null) {
+                        _resizingPane = null;
+                        notifyChanged();
+                        return;
+                      }
+                      if (_reorderingPane != null) {
+                        _finishPaneReorder();
+                        return;
+                      }
+
+                      if (_isDrawing) {
+                        // Letting go without a far end keeps the anchor on the
+                        // chart: the next tap finishes the line, so a press that
+                        // wandered a pixel or two costs nothing. A freehand
+                        // stroke is the exception — one that never moved is not a
+                        // stroke at all.
+                        if (!_draftIsIncomplete) {
+                          _commitDraft();
+                        } else if (_draft is FreehandDrawing) {
+                          _resetDraft();
+                        } else {
+                          _awaitingSecondPoint = true;
+                        }
+                      }
+
+                      if (isDraggingHandle) {
+                        isDraggingHandle = false;
+                        _notifySelectedChanged();
+                        _onDragChanged(false);
+                      }
+
+                      isScale = false;
+                      _lastScale = mScaleX;
+
+                      if (!_isDrawing &&
+                          !isDraggingHandle &&
+                          widget.scrollEnabled) {
+                        final velocity = details.velocity.pixelsPerSecond.dx;
+                        _onFling(velocity);
+                      } else {
+                        _onDragChanged(false);
+                      }
+
+                      notifyChanged();
+                    },
+                    child: Stack(
+                      children: [
+                        // Two layers, each behind its own boundary: the chart,
+                        // which only has to be drawn again when what it is drawn
+                        // from changes, and the crosshair over it, which follows
+                        // the pointer. A mouse moving across the chart repaints
+                        // the second and leaves the first alone.
+                        RepaintBoundary(
+                          key: _paintKey,
+                          child: Stack(
+                            children: [
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  size: Size.fromHeight(
+                                    baseDimension.mDisplayHeight,
+                                  ),
+                                  painter: painter,
                                 ),
-                                painter: painter,
                               ),
-                            ),
-                            // The now-price, high/low and signal marks, apart
-                            // so the countdown can tick without the candles
-                            // under it being drawn again.
-                            RepaintBoundary(
-                              child: CustomPaint(
-                                size: Size.fromHeight(
-                                  baseDimension.mDisplayHeight,
-                                ),
-                                painter: ChartMarksPainter(
-                                  painter,
-                                  repaint: _marksRepaint,
+                              // The now-price, high/low and signal marks, apart
+                              // so the countdown can tick without the candles
+                              // under it being drawn again.
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  size: Size.fromHeight(
+                                    baseDimension.mDisplayHeight,
+                                  ),
+                                  painter: ChartMarksPainter(
+                                    painter,
+                                    repaint: _marksRepaint,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (widget.watermark case final watermark?)
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: RepaintBoundary(
-                                    child: CustomSingleChildLayout(
-                                      delegate: _WatermarkLayout(painter),
-                                      child: ColorFiltered(
-                                        colorFilter: ColorFilter.mode(
-                                          widget
-                                              .chartColors
-                                              .effectiveWatermarkColor,
-                                          BlendMode.srcIn,
+                              if (widget.watermark case final watermark?)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: RepaintBoundary(
+                                      child: CustomSingleChildLayout(
+                                        delegate: _WatermarkLayout(painter),
+                                        child: ColorFiltered(
+                                          colorFilter: ColorFilter.mode(
+                                            widget
+                                                .chartColors
+                                                .effectiveWatermarkColor,
+                                            BlendMode.srcIn,
+                                          ),
+                                          child: watermark,
                                         ),
-                                        child: watermark,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            RepaintBoundary(
-                              child: CustomPaint(
-                                size: Size.fromHeight(
-                                  baseDimension.mDisplayHeight,
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  size: Size.fromHeight(
+                                    baseDimension.mDisplayHeight,
+                                  ),
+                                  painter: ChartOverlayPainter(
+                                    painter,
+                                    repaint: _crosshairRepaint,
+                                  ),
                                 ),
-                                painter: ChartOverlayPainter(
-                                  painter,
-                                  repaint: _crosshairRepaint,
-                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      if (widget.showInfoDialog) _buildInfoDialog(),
-                      // The editor is for finished lines; it would only be in
-                      // the way of one still being placed.
-                      if (!_isDrawing &&
-                          !_isPreviewing &&
-                          _getSelectedLine() != null)
-                        _buildDrawingToolbar(),
-                    ],
+                        if (widget.showInfoDialog) _buildInfoDialog(),
+                        // The editor is for finished lines; it would only be in
+                        // the way of one still being placed.
+                        if (!_isDrawing &&
+                            !_isPreviewing &&
+                            _getSelectedLine() != null)
+                          _buildDrawingToolbar(),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            // Touch platforms pinch to zoom; everything else gets the
-            // slider. (`!isIOS || !isAndroid` was always true, so the slider
-            // used to render on mobile too.)
-            if (widget.zoomEnabled &&
-                (kIsWeb ||
-                    (defaultTargetPlatform != TargetPlatform.iOS &&
-                        defaultTargetPlatform != TargetPlatform.android)))
-              _buildScaleX(),
-            ..._buildPaneDividers(baseDimension),
-            if (widget.showScrollToNowButton && !isChartAtRightEdge)
-              _buildScrollToNowButton(),
-          ],
-        );
-      },
+              // Touch platforms pinch to zoom; everything else gets the
+              // slider. (`!isIOS || !isAndroid` was always true, so the slider
+              // used to render on mobile too.)
+              if (widget.zoomEnabled &&
+                  (kIsWeb ||
+                      (defaultTargetPlatform != TargetPlatform.iOS &&
+                          defaultTargetPlatform != TargetPlatform.android)))
+                _buildScaleX(),
+              ..._buildPaneDividers(baseDimension),
+              if (widget.showScrollToNowButton && !isChartAtRightEdge)
+                _buildScrollToNowButton(),
+            ],
+          );
+        },
+      ),
     );
   }
 
