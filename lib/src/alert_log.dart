@@ -80,10 +80,13 @@ class AlertLog extends ChangeNotifier {
   List<AlertLogEntry> get entries => List.unmodifiable(_entries);
 
   /// Adds the crossing of [drawing] by [candle]; matches `onDrawingAlert`.
-  void record(ChartLine drawing, KLineEntity candle) {
+  ///
+  /// [level] is the price that was crossed. Left out, the drawing's level
+  /// nearest the close is logged.
+  void record(ChartLine drawing, KLineEntity candle, [double? level]) {
     final time = candle.dateTime;
     final entry = AlertLogEntry(
-      price: _levelOf(drawing, candle),
+      price: level ?? _levelOf(drawing, candle),
       close: candle.close,
       title: drawing is HorizontalLine ? drawing.title : null,
       time: time,
