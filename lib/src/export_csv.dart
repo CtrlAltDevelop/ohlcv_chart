@@ -26,7 +26,7 @@ String candlesToCsv(
             ? indicators[i].label
             : '${indicators[i].label} ${indicators[i].lines[line].label}',
   ];
-  final buffer = StringBuffer(header.join(','))..write('\n');
+  final buffer = StringBuffer(header.map(_csvField).join(','))..write('\n');
   for (var row = 0; row < candles.length; row++) {
     final c = candles[row];
     buffer
@@ -46,3 +46,7 @@ String candlesToCsv(
   }
   return buffer.toString();
 }
+
+String _csvField(String value) => value.contains(RegExp('[,"\r\n]'))
+    ? '"${value.replaceAll('"', '""')}"'
+    : value;
