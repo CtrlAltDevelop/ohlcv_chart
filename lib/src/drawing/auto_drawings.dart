@@ -1,4 +1,5 @@
 import '../entity/fib_retracement.dart';
+import '../entity/horizontal_line.dart';
 import '../entity/k_line_entity.dart';
 import '../entity/trend_line.dart';
 
@@ -72,4 +73,71 @@ FibRetracement? autoFibRetracement(
     time2: risingSwing ? highTime : lowTime,
     price2: risingSwing ? candles[highAt].high : candles[lowAt].low,
   );
+}
+
+/// Support and resistance levels found from the swing highs and lows.
+///
+/// A swing is a candle whose high (or low) is the extreme of the [window]
+/// candles either side. Swings within [tolerance] (a fraction of price) of each
+/// other make one level at their average; those with at least [minTouches] are
+/// returned, the most touched [maxLevels] of them, lowest first. Each is titled
+/// `Support` or `Resistance` by which side of the last close it sits on.
+List<HorizontalLine> autoSupportResistance(
+  List<KLineEntity> candles, {
+  int from = 0,
+  int? to,
+  int window = 5,
+  double tolerance = 0.01,
+  int minTouches = 2,
+  int maxLevels = 4,
+}) {
+  final span = _span(candles, from, to ?? candles.length - 1);
+  if (span == null || window < 1) return const [];
+
+  final swings = <double>[];
+  for (var i = span.from + window; i <= span.to - window; i++) {
+    var isHigh = true;
+    var isLow = true;
+    for (var k = i - window; k <= i + window; k++) {
+      if (k == i) continue;
+      // Ties go to the first, so a flat top counts once.
+      final high = candles[k].high;
+      final low = candles[k].low;
+      if (k < i ? high >= candles[i].high : high > candles[i].high) {
+        isHigh = false;
+      }
+      if (k < i ? low <= candles[i].low : low < candles[i].low) isLow = false;
+    }
+    if (isHigh) swings.add(candles[i].high);
+    if (isLow) swings.add(candles[i].low);
+  }
+  swings.sort();
+
+  final levels = <({double price, int touches})>[];
+  var start = 0;
+  for (var i = 1; i <= swings.length; i++) {
+    if (i < swings.length &&
+        swings[i] - swings[start] <= tolerance * swings[start].abs()) {
+      continue;
+    }
+    final touches = i - start;
+    if (touches >= minTouches) {
+      final sum = swings.sublist(start, i).fold(0.0, (a, b) => a + b);
+      levels.add((price: sum / touches, touches: touches));
+    }
+    start = i;
+  }
+  levels.sort((a, b) => b.touches.compareTo(a.touches));
+
+  final close = candles[span.to].close;
+  final kept = levels.take(maxLevels).map((level) => level.price).toList()
+    ..sort();
+  return [
+    for (final price in kept)
+      HorizontalLine(
+        price: price,
+        title: price <= close ? 'Support' : 'Resistance',
+        showLabel: true,
+      ),
+  ];
 }
