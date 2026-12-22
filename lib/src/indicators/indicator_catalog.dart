@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart' show Color;
 
 import '../chart_style.dart';
 import 'indicator.dart';
+import 'candle_patterns.dart';
 import 'extra_indicators.dart';
 import 'indicators.dart';
 import 'more_indicators.dart';
+import 'trend_indicators.dart';
 
 /// One setting of an indicator type, described so a form can be built from it.
 ///
@@ -875,6 +877,57 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
       slow: values['slow']!.toInt(),
       color: colors?.firstOrNull,
     ),
+  ),
+  IndicatorType(
+    name: 'SQZ',
+    description: 'Squeeze Momentum: momentum, and when volatility is coiled.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => SqueezeMomentumIndicator(
+      period: values['period']!.toInt(),
+      colors: colors,
+    ),
+  ),
+  IndicatorType(
+    name: 'KAMA',
+    description: 'Kaufman adaptive moving average: slows down in chop.',
+    placement: IndicatorPlacement.overlay,
+    settings: [_periodOf(10)],
+    builder: (values, colors) => KamaIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'ALLIGATOR',
+    description: 'Williams Alligator: three shifted smoothed averages.',
+    placement: IndicatorPlacement.overlay,
+    settings: const [],
+    builder: (values, colors) => AlligatorIndicator(colors: colors),
+  ),
+  IndicatorType(
+    name: 'FISHER',
+    description: 'Fisher Transform: sharpened turning points.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(9)],
+    builder: (values, colors) =>
+        FisherIndicator(period: values['period']!.toInt(), colors: colors),
+  ),
+  IndicatorType(
+    name: 'AD',
+    description: 'Accumulation/Distribution: volume weighted by the close.',
+    placement: IndicatorPlacement.pane,
+    settings: const [],
+    builder: (values, colors) =>
+        AccumulationDistributionIndicator(color: colors?.firstOrNull),
+  ),
+  IndicatorType(
+    name: 'CDL',
+    description: 'Candlestick patterns, marked on the candles.',
+    placement: IndicatorPlacement.overlay,
+    settings: const [],
+    builder: (values, colors) =>
+        CandlePatternIndicator(color: colors?.firstOrNull),
   ),
 ]);
 
