@@ -15,7 +15,7 @@ permissions: {}
 jobs:
   publish:
     name: Publish
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-publish.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-publish.yml@v1.2.2
     permissions:
       contents: read
       id-token: write
