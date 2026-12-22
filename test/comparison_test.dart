@@ -442,6 +442,9 @@ void main() {
       ),
     );
     await tester.pumpWidget(_chart(data, [series]));
-    expect(_painterOf(tester).comparisons.single.values, hasLength(data.length));
+    expect(
+      _painterOf(tester).comparisons.single.values,
+      hasLength(data.length),
+    );
   });
 }
