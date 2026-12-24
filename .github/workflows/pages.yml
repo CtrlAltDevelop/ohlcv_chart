@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   pages:
     name: Pages
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-web-pages.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-web-pages.yml@v1.2.2
     permissions:
       contents: read
       pages: write
