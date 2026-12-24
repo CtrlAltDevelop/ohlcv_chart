@@ -1,3 +1,7 @@
+## Unreleased
+
+- Search engines: canonical URL, clearer title, description and introduction on the published web page.
+
 ## 3.5.0 - 2026-12-22
 
 ### Added
