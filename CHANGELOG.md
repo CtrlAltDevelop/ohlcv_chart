@@ -1,3 +1,10 @@
+## 3.5.1 - 2026-12-29
+
+No change to the package's API or behaviour.
+
+- Search engines: canonical URL, clearer title, description and introduction on the published web page.
+- CI: updated the GitHub Actions versions used by the workflows.
+
 ## 3.5.0 - 2026-12-22
 
 ### Added
