@@ -1,11 +1,9 @@
-# Runs the tests on pull requests into main and on pushes to main.
+# Runs the tests on pull requests into main.
 # The job lives once in CtrlAltDevelop/ci-workflows (dart-test.yml).
 
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
 
