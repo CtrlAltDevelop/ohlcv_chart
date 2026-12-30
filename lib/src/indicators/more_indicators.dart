@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart' show Color;
 import '../chart_style.dart';
 import '../entity/k_line_entity.dart';
 import 'indicator.dart';
-import 'series_math.dart' show atrSeries, trueRange;
+import 'series_math.dart' show atrSeries, graftTail, trueRange;
 
 /// Chandelier Exit: trailing stops hung from the highest high and the lowest
 /// low of the last [period] candles by [multiplier] times the ATR.
@@ -142,6 +142,21 @@ class ChoppinessIndicator extends Indicator {
   @override
   IndicatorSeries compute(List<KLineEntity> candles) =>
       IndicatorSeries([choppinessSeries(candles, period)]);
+
+  @override
+  IndicatorSeries? extendSeries(
+    List<KLineEntity> candles,
+    IndicatorSeries previous,
+    int from,
+  ) => IndicatorSeries([
+    graftTail(
+      candles,
+      previous.lines[0],
+      from,
+      period,
+      (slice) => choppinessSeries(slice, period),
+    ),
+  ]);
 
   @override
   Color defaultColor(int line, ChartColors theme, int ordinal) =>

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart' show Color;
 import '../chart_style.dart';
 import '../entity/k_line_entity.dart';
 import 'indicator.dart';
-import 'series_math.dart' show trueRange;
+import 'series_math.dart' show graftTail, graftTailLines, trueRange;
 
 /// Linearly weighted average of [values] over [period], newest weighted most.
 ///
@@ -123,6 +123,21 @@ class HmaIndicator extends Indicator {
       IndicatorSeries([hmaSeries(candles, period)]);
 
   @override
+  IndicatorSeries? extendSeries(
+    List<KLineEntity> candles,
+    IndicatorSeries previous,
+    int from,
+  ) => IndicatorSeries([
+    graftTail(
+      candles,
+      previous.lines[0],
+      from,
+      period + math.sqrt(period).round(),
+      (slice) => hmaSeries(slice, period),
+    ),
+  ]);
+
+  @override
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       theme.ma10Color;
 }
@@ -162,6 +177,21 @@ class CmfIndicator extends Indicator {
       IndicatorSeries([cmfSeries(candles, period)]);
 
   @override
+  IndicatorSeries? extendSeries(
+    List<KLineEntity> candles,
+    IndicatorSeries previous,
+    int from,
+  ) => IndicatorSeries([
+    graftTail(
+      candles,
+      previous.lines[0],
+      from,
+      period,
+      (slice) => cmfSeries(slice, period),
+    ),
+  ]);
+
+  @override
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
       theme.rocColor;
 }
@@ -197,6 +227,18 @@ class VortexIndicator extends Indicator {
     final vortex = vortexSeries(candles, period);
     return IndicatorSeries([vortex.plus, vortex.minus]);
   }
+
+  @override
+  IndicatorSeries? extendSeries(
+    List<KLineEntity> candles,
+    IndicatorSeries previous,
+    int from,
+  ) => IndicatorSeries(
+    graftTailLines(candles, previous.lines, from, period, (slice) {
+      final vortex = vortexSeries(slice, period);
+      return [vortex.plus, vortex.minus];
+    }),
+  );
 
   @override
   Color defaultColor(int line, ChartColors theme, int ordinal) =>
