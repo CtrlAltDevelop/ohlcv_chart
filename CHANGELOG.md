@@ -1,3 +1,33 @@
+## Unreleased
+
+### Added
+
+- `applyTrade`, `mergeCandles` and `fillCandleGaps` for keeping a candle list up
+  to date.
+- `findCandleIssues`, with `CandleIssue` and `CandleIssueType`.
+- `CandleStats` — the headline numbers of a stretch of candles.
+- `findCrossovers` and `findDivergences`, with `Crossover` and `Divergence`.
+- `RelativeVolumeIndicator`, `HistoricalVolatilityIndicator` and
+  `UltimateOscillatorIndicator`, each in `indicatorCatalog`, with
+  `relativeVolumeSeries`, `historicalVolatilitySeries` and
+  `ultimateOscillatorSeries`.
+- `TradingSession.nextOpen` and `nextClose` (`TradingSessionSchedule`).
+
+### Changed
+
+- The HMA, CMF, Vortex and Choppiness indicators recompute only the tail on a
+  live tick instead of the whole history.
+
+### Fixed
+
+- On native platforms, numbers between -1 and 0 were written without their
+  minus sign.
+- `KLineEntity.fromJson` did not read the `dateTime` that `toJson` writes, so a
+  saved candle came back dated 1970.
+- `candlesFromCsv` read a `yyyyMMdd` date as milliseconds.
+- One damaged entry made `AlertLog.fromJson` throw away the whole log.
+- `comparisonAnchor` threw on an empty candle list.
+
 ## 3.5.1 - 2026-12-29
 
 No change to the package's API or behaviour.
