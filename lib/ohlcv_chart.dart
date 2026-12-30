@@ -8,6 +8,12 @@ library;
 
 export 'src/export.dart';
 export 'src/export_csv.dart';
+export 'src/utils/candle_feed.dart';
+export 'src/utils/candle_issues.dart';
+export 'src/utils/candle_stats.dart';
+export 'src/indicators/signals.dart';
+export 'src/indicators/activity_indicators.dart';
+export 'src/session_schedule.dart';
 export 'src/alert_log.dart';
 export 'src/drawing/auto_drawings.dart';
 export 'src/drawing/drawing_layouts.dart';

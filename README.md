@@ -28,7 +28,7 @@ Free for any use, with no paid tier.
 
 - **Candlestick chart** — eight chart types, Heikin-Ashi, Renko, Kagi and more,
   four price scales, sessions, comparison overlays and bar replay.
-- **46 indicators** — overlays and stacked panes, each a configured instance,
+- **49 indicators** — overlays and stacked panes, each a configured instance,
   with higher-timeframe values that never repaint.
 - **29 drawing tools** — Fibonacci, channels, patterns and positions, with an
   editor, undo/redo, alerts and JSON persistence.
@@ -39,6 +39,36 @@ Free for any use, with no paid tier.
 - **Fully themeable** — `ChartStyle`, `ChartColors` and `ChartTranslations`.
 
 See the [full feature list](doc/features.md), the [gallery](doc/gallery.md) and the [live demo](https://ctrlaltdev.me/ohlcv_chart/).
+
+## New in 3.6
+
+- **Feed helpers** — `applyTrade` builds candles from ticks, `mergeCandles`
+  joins paged history and live updates, `fillCandleGaps` fills missing bars and
+  `findCandleIssues` reports bad data.
+- **`CandleStats`** — change, high, low, volume, VWAP and max drawdown of a
+  window.
+- **Signals** — `findCrossovers` and `findDivergences` over any indicator series.
+- **Indicators** — relative volume, historical volatility and the Ultimate
+  Oscillator.
+- **`TradingSession.nextOpen` / `nextClose`** — for market countdowns.
+
+```dart
+// A live trade feed.
+candles = applyTrade(
+  candles,
+  time: trade.time,
+  price: trade.price,
+  volume: trade.size,
+  timeframe: const Duration(minutes: 1),
+);
+
+// Older history arriving from onLoadMore.
+candles = mergeCandles(older, candles);
+
+// Where RSI and price disagree.
+final rsi = rsiSeries(candles, 14);
+final divergences = findDivergences(candles, rsi);
+```
 
 ## New in 3.5
 
@@ -95,7 +125,7 @@ Screenshots and a reference page for every chart are in the
 
 - **Chart types** — [candles, Heikin-Ashi, Renko, Kagi and more](doc/chart-types.md),
   [symbol comparison](doc/comparison.md), [bar replay](doc/bar-replay.md)
-- **Indicators** — [46 overlays and stacked panes](doc/indicators.md),
+- **Indicators** — [49 overlays and stacked panes](doc/indicators.md),
   [panes](doc/panes.md)
 - **Drawing tools and trading** — [29 drawing tools](doc/drawing-tools.md),
   [line editor](doc/line-editor.md),

@@ -206,7 +206,9 @@ ComparisonAnchor? comparisonAnchor(
   int start,
   int stop,
 ) {
-  if (resolved.series.scale != ComparisonScale.percent) return null;
+  if (resolved.series.scale != ComparisonScale.percent || candles.isEmpty) {
+    return null;
+  }
 
   final from = start.clamp(0, candles.length);
   final to = stop.clamp(0, candles.length - 1);

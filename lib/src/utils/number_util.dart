@@ -58,7 +58,8 @@ class NumberUtil {
         '0',
       );
       fractionalPart = fractionalPart.substring(0, precision);
-      return '$integerPart.$fractionalPart';
+      return '${_lostSign(parts.first, integerPart, fractionalPart)}'
+          '$integerPart.$fractionalPart';
     } catch (e) {
       return null;
     }
@@ -88,9 +89,19 @@ class NumberUtil {
         precision,
         '0',
       );
-      return '$integerPart.$fractionalPart';
+      return '${_lostSign(parts.first, integerPart, fractionalPart)}'
+          '$integerPart.$fractionalPart';
     } catch (e) {
       return null;
     }
   }
+
+  /// `-0` parses to a plain zero on native platforms, which drops the sign of
+  /// -0.5. On the web it parses to -0.0 and [formatted] already has it.
+  static String _lostSign(String source, String formatted, String fraction) =>
+      source == '-0' &&
+          !formatted.startsWith('-') &&
+          fraction.contains(RegExp('[1-9]'))
+      ? '-'
+      : '';
 }

@@ -64,7 +64,12 @@ class AlertLog extends ChangeNotifier {
       log._entries.addAll(
         [
           for (final entry in saved)
-            if (entry is Map<String, dynamic>) AlertLogEntry.fromJson(entry),
+            // A damaged entry is dropped rather than losing the whole log.
+            if (entry is Map<String, dynamic> &&
+                entry['price'] is num &&
+                entry['close'] is num &&
+                entry['title'] is String?)
+              AlertLogEntry.fromJson(entry),
         ].take(capacity),
       );
     }

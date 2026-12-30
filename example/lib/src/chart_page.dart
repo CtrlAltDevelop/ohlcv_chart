@@ -220,6 +220,10 @@ class _StatusBar extends StatelessWidget {
     final last = state.candles.last;
     final change = last.close - last.open;
     final up = change >= 0;
+    final recent = state.candles;
+    final stats = CandleStats.of(
+      recent.sublist(recent.length > 96 ? recent.length - 96 : 0),
+    )!;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -245,6 +249,15 @@ class _StatusBar extends StatelessWidget {
             const _LiveDot()
           else
             Text('paused', style: theme.textTheme.labelSmall),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              '96 bars ${stats.changePercent?.toStringAsFixed(2) ?? '-'}%, '
+              'max drawdown ${(stats.maxDrawdown * 100).toStringAsFixed(1)}%',
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
           const Spacer(),
           Flexible(
             child: Text(

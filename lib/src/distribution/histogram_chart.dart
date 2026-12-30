@@ -62,7 +62,8 @@ class HistogramBin {
 /// the count is the square root of the number of samples, which is the usual
 /// rule of thumb. Samples outside the range are dropped, and a sample landing
 /// exactly on a boundary goes into the bin above it — except at the top, where
-/// the last bin includes its own upper edge.
+/// the last bin includes its own upper edge. A [binWidth] that would cut the
+/// range into more than a million bins gives no bins at all.
 List<HistogramBin> histogramBins(
   Iterable<double> samples, {
   int? binCount,
@@ -88,7 +89,11 @@ List<HistogramBin> histogramBins(
   if (binWidth != null && binWidth > 0) {
     // The quotient of two decimals is a hair over a whole number as often as
     // not (0.7 / 0.1), which would otherwise earn an extra, empty bin.
-    count = math.max(1, ((high - low) / binWidth - 1e-9).ceil());
+    final quotient = (high - low) / binWidth - 1e-9;
+    // More bins than could ever be drawn, and on the web, where `ceil` does
+    // not stop at the largest int, more than a list can hold.
+    if (quotient > 1000000) return const [];
+    count = math.max(1, quotient.ceil());
     high = low + count * binWidth;
   } else {
     count = math.max(1, binCount ?? math.sqrt(values.length).round());

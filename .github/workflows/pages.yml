@@ -1,12 +1,13 @@
-# Publishes the example app to https://ctrlaltdev.me/ohlcv_chart/
-# when a pull request is merged into main.
+# Deploys the demo after a release has been published to pub.dev. workflow_run
+# runs on main, which the github-pages environment requires.
 # Repo Settings → Pages → Source must be "GitHub Actions".
 
 name: Pages
 
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
 
 concurrency:
   group: pages
@@ -16,6 +17,7 @@ permissions: {}
 
 jobs:
   pages:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     name: Pages
     uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-web-pages.yml@v1.2.2
     permissions:

@@ -74,6 +74,9 @@ KChartWidget(
 | `SqueezeMomentumIndicator` | `period`; momentum bars, with a dot on zero while the bands sit inside the Keltner channel |
 | `FisherIndicator` | `period`; Fisher Transform and its trigger |
 | `AccumulationDistributionIndicator` | —; running volume weighted by where each candle closed |
+| `RelativeVolumeIndicator` | `period` 20; volume over the average of the candles before |
+| `HistoricalVolatilityIndicator` | `period` 20, `periodsPerYear` 252; annualised, in percent |
+| `UltimateOscillatorIndicator` | `short` 7, `medium` 14, `long` 28; 0 to 100 |
 
 ![A zigzag, Fibonacci retracement and Elliott wave labels](https://raw.githubusercontent.com/CtrlAltDevelop/ohlcv_chart/main/screenshots/swings.png)
 

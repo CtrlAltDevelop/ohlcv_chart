@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart' show Color;
 
 import '../chart_style.dart';
+import 'activity_indicators.dart';
 import 'indicator.dart';
 import 'candle_patterns.dart';
 import 'extra_indicators.dart';
@@ -928,6 +929,61 @@ final List<IndicatorType> indicatorCatalog = List.unmodifiable([
     settings: const [],
     builder: (values, colors) =>
         CandlePatternIndicator(color: colors?.firstOrNull),
+  ),
+  IndicatorType(
+    name: 'RVOL',
+    description: 'Relative volume: this candle against the recent average.',
+    placement: IndicatorPlacement.pane,
+    settings: [_periodOf(20)],
+    builder: (values, colors) => RelativeVolumeIndicator(
+      period: values['period']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'HV',
+    description: 'Historical volatility, annualised, in percent.',
+    placement: IndicatorPlacement.pane,
+    settings: [
+      _periodOf(20),
+      const IndicatorSetting(
+        key: 'periodsPerYear',
+        label: 'Candles per year',
+        defaultValue: 252,
+        min: 1,
+        max: 525600,
+      ),
+    ],
+    builder: (values, colors) => HistoricalVolatilityIndicator(
+      period: values['period']!.toInt(),
+      periodsPerYear: values['periodsPerYear']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
+  ),
+  IndicatorType(
+    name: 'UO',
+    description: 'Ultimate Oscillator: buying pressure over three windows.',
+    placement: IndicatorPlacement.pane,
+    settings: [
+      for (final (key, label, value) in const [
+        ('short', 'Short', 7),
+        ('medium', 'Medium', 14),
+        ('long', 'Long', 28),
+      ])
+        IndicatorSetting(
+          key: key,
+          label: label,
+          defaultValue: value,
+          min: 1,
+          max: 200,
+        ),
+    ],
+    builder: (values, colors) => UltimateOscillatorIndicator(
+      short: values['short']!.toInt(),
+      medium: values['medium']!.toInt(),
+      long: values['long']!.toInt(),
+      color: colors?.firstOrNull,
+    ),
   ),
 ]);
 
