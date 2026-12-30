@@ -1,3 +1,13 @@
+## 3.6.1 - 2026-12-30
+
+### Fixed
+
+- In release builds, every price-axis label showed the same price, and
+  indicator legends stopped updating. Broken since 3.3.0; debug builds were
+  not affected.
+- A cached label kept its old look when only its font family, letter spacing or
+  another part of its style changed.
+
 ## 3.6.0 - 2026-12-30
 
 ### Added

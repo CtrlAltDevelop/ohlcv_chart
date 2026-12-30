@@ -29,6 +29,51 @@ void main() {
       cache.dispose();
     });
 
+    test('lays out afresh for a different font', () {
+      final cache = TextPainterCache(capacity: 8);
+      cache.get('12.50', _style);
+      cache.get('12.50', _style.copyWith(fontFamily: 'Other'));
+
+      expect(cache.layouts, 2);
+      cache.dispose();
+    });
+
+    test('tells rich labels apart in a release build', () {
+      final cache = TextPainterCache(capacity: 8);
+      final low = cache.getSpan(const _ReleaseSpan('66000.00'));
+      final high = cache.getSpan(const _ReleaseSpan('67000.00'));
+
+      expect(low.plainText, '66000.00');
+      expect(high.plainText, '67000.00');
+      expect(
+        identical(cache.getSpan(const _ReleaseSpan('66000.00')), low),
+        isTrue,
+      );
+      cache.dispose();
+    });
+
+    test('reuses a legend only when every part of it is the same', () {
+      TextSpan legend(String ma, Color color) => TextSpan(
+        children: [
+          TextSpan(text: 'MA5 ', style: _style),
+          TextSpan(
+            text: ma,
+            style: _style.copyWith(color: color),
+          ),
+        ],
+      );
+      const red = Color(0xFFFF0000);
+      final cache = TextPainterCache(capacity: 8);
+      cache.getSpan(legend('1', red));
+      cache.getSpan(legend('1', red));
+      cache.getSpan(legend('2', red));
+      cache.getSpan(legend('1', const Color(0xFF00FF00)));
+
+      expect(cache.hits, 1);
+      expect(cache.layouts, 3);
+      cache.dispose();
+    });
+
     test('disposes the painter it evicts', () {
       final cache = TextPainterCache(capacity: 2);
       final evicted = cache.get('a', _style);
@@ -105,6 +150,20 @@ void main() {
       expect(box.blRadiusX, 0);
     });
   });
+}
+
+/// A span as a release build sees it: Flutter leaves the diagnostics tree out
+/// there, so `toStringDeep` gives an empty string for every span.
+class _ReleaseSpan extends TextSpan {
+  const _ReleaseSpan(String text) : super(text: text, style: _style);
+
+  @override
+  String toStringDeep({
+    String prefixLineOne = '',
+    String? prefixOtherLines,
+    DiagnosticLevel minLevel = DiagnosticLevel.debug,
+    int wrapWidth = 65,
+  }) => '';
 }
 
 /// A canvas that records nothing — painting onto it only has to reach the
