@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 /// being hovered or nudged. Every one of them used to be measured again from
 /// scratch on every repaint.
 ///
-/// Keyed by everything that can change the result — the string, its colour and
-/// its size — so a recolour or a resize lays out afresh and anything else is
+/// Keyed by everything that can change the result — the string and its whole
+/// style — so a recolour or a resize lays out afresh and anything else is
 /// reused.
 ///
 /// Give a chart one and keep it for the chart's life, and call [dispose] when
@@ -31,8 +31,8 @@ class TextPainterCache {
   /// price axis whose numbers change as it is panned.
   final int capacity;
 
-  final LinkedHashMap<_Key, TextPainter> _entries =
-      LinkedHashMap<_Key, TextPainter>();
+  final LinkedHashMap<TextSpan, TextPainter> _entries =
+      LinkedHashMap<TextSpan, TextPainter>();
 
   /// How many labels have been served without laying them out again.
   ///
@@ -67,33 +67,8 @@ class TextPainterCache {
   bool _disposed = false;
 
   /// A painter for [text] in [style], laid out and ready to paint.
-  TextPainter get(String text, TextStyle style) {
-    assert(!_disposed, 'TextPainterCache used after dispose');
-    final key = _Key(text, style.color, style.fontSize, style.fontWeight);
-    final found = _entries.remove(key);
-    if (found != null) {
-      // Reinserting puts it back at the fresh end, so what the chart draws
-      // every frame is never what gets evicted.
-      _entries[key] = found;
-      _hits++;
-      return found;
-    }
-
-    _layouts++;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    if (_entries.length >= capacity) {
-      // The least recently used goes, and its native paragraph with it. It was
-      // last handed out at least a capacity's worth of labels ago, which is
-      // more than any one frame lays out.
-      _entries.remove(_entries.keys.first)?.dispose();
-    }
-    _entries[key] = painter;
-    return painter;
-  }
+  TextPainter get(String text, TextStyle style) =>
+      getSpan(TextSpan(text: text, style: style));
 
   /// A painter for the rich [span] — a legend of several colours — laid out
   /// and ready to paint.
@@ -102,10 +77,13 @@ class TextPainterCache {
   /// reused. Shared and owned by the cache, like [get]'s.
   TextPainter getSpan(TextSpan span) {
     assert(!_disposed, 'TextPainterCache used after dispose');
-    final key = _Key('\u0000${span.toStringDeep()}', null, null, null);
-    final found = _entries.remove(key);
+    // The span itself is the key, never its `toStringDeep`: that is empty in a
+    // release build, which would make every label the same one.
+    final found = _entries.remove(span);
     if (found != null) {
-      _entries[key] = found;
+      // Reinserting puts it back at the fresh end, so what the chart draws
+      // every frame is never what gets evicted.
+      _entries[span] = found;
       _hits++;
       return found;
     }
@@ -113,30 +91,14 @@ class TextPainterCache {
     _layouts++;
     final painter = TextPainter(text: span, textDirection: TextDirection.ltr)
       ..layout();
+
     if (_entries.length >= capacity) {
+      // The least recently used goes, and its native paragraph with it. It was
+      // last handed out at least a capacity's worth of labels ago, which is
+      // more than any one frame lays out.
       _entries.remove(_entries.keys.first)?.dispose();
     }
-    _entries[key] = painter;
+    _entries[span] = painter;
     return painter;
   }
-}
-
-class _Key {
-  const _Key(this.text, this.color, this.fontSize, this.weight);
-
-  final String text;
-  final Color? color;
-  final double? fontSize;
-  final FontWeight? weight;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _Key &&
-      other.text == text &&
-      other.color == color &&
-      other.fontSize == fontSize &&
-      other.weight == weight;
-
-  @override
-  int get hashCode => Object.hash(text, color, fontSize, weight);
 }
