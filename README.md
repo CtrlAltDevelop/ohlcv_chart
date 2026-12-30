@@ -40,7 +40,7 @@ Free for any use, with no paid tier.
 
 See the [full feature list](doc/features.md), the [gallery](doc/gallery.md) and the [live demo](https://ctrlaltdev.me/ohlcv_chart/).
 
-## Unreleased
+## New in 3.6
 
 - **Feed helpers** — `applyTrade` builds candles from ticks, `mergeCandles`
   joins paged history and live updates, `fillCandleGaps` fills missing bars and
