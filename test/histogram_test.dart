@@ -62,6 +62,11 @@ void main() {
         expect(histogramBins(const []), isEmpty);
       },
     );
+
+    test('a width cutting the range past drawing gives no bins', () {
+      expect(histogramBins(const [-1e10, 1e10], binWidth: 0.5), isEmpty);
+      expect(histogramBins(const [-1e308, 1e308], binWidth: 0.5), isEmpty);
+    });
   });
 
   group('the layout', () {

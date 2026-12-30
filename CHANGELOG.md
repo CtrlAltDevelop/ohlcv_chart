@@ -27,6 +27,10 @@
 - `candlesFromCsv` read a `yyyyMMdd` date as milliseconds.
 - One damaged entry made `AlertLog.fromJson` throw away the whole log.
 - `comparisonAnchor` threw on an empty candle list.
+- On the web, `histogramBins` and `RMultipleChart` threw on values far apart
+  for the bin width. They now give no bins past a million.
+- On the web and desktop, the hidden zoom strip over the date axis took drags
+  aimed at the lowest resizable pane's edge.
 
 ## 3.5.1 - 2026-12-29
 
