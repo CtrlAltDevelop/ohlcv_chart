@@ -10,7 +10,8 @@ class KLineEntity extends KEntity {
   ///
   /// Reads `open`, `high`, `low`, `close`, `vol`, and optionally `amount`,
   /// `ratio` and `change`. The timestamp comes from `time` in milliseconds,
-  /// falling back to `id` in seconds.
+  /// falling back to `id` in seconds, then to the
+  /// ISO 8601 `dateTime` that [toJson] writes.
   factory KLineEntity.fromJson(Map<String, dynamic> json) {
     int timestampMillis = 0;
     final dynamic timeValue = json['time'];
@@ -21,6 +22,11 @@ class KLineEntity extends KEntity {
     } else if (idValue != null && idValue is num) {
       timestampMillis = idValue.toInt() * 1000;
     }
+    // What [toJson] writes, so a saved candle keeps its time.
+    final dynamic saved = json['dateTime'];
+    final savedTime = timeValue is! num && idValue is! num && saved is String
+        ? DateTime.tryParse(saved)
+        : null;
 
     return KLineEntity.fromCustom(
       open: (json['open'] as num?)?.toDouble() ?? 0.0,
@@ -28,10 +34,9 @@ class KLineEntity extends KEntity {
       low: (json['low'] as num?)?.toDouble() ?? 0.0,
       close: (json['close'] as num?)?.toDouble() ?? 0.0,
       vol: (json['vol'] as num?)?.toDouble() ?? 0.0,
-      dateTime: DateTime.fromMillisecondsSinceEpoch(
-        timestampMillis,
-        isUtc: true,
-      ),
+      dateTime:
+          savedTime ??
+          DateTime.fromMillisecondsSinceEpoch(timestampMillis, isUtc: true),
       amount: (json['amount'] as num?)?.toDouble(),
       ratio: (json['ratio'] as num?)?.toDouble(),
       change: (json['change'] as num?)?.toDouble(),

@@ -5,7 +5,8 @@ import 'entity/k_line_entity.dart';
 /// The first row names the columns, in any order and any case: `time` (or
 /// `date`, `timestamp`), `open`, `high`, `low`, `close`, and optionally
 /// `volume` (or `vol`). Other columns are ignored. A time is ISO 8601 or epoch
-/// milliseconds (read as UTC). Rows are returned in the order given.
+/// milliseconds (read as UTC); eight digits are read as a `yyyyMMdd` date. Rows
+/// are returned in the order given.
 ///
 /// Throws a [FormatException] naming the row when a column is missing or a
 /// value cannot be read.
@@ -41,7 +42,8 @@ List<KLineEntity> candlesFromCsv(String csv) {
           return value != null && value.isFinite ? value : fail(at);
         }
 
-        final millis = int.tryParse(cell(time));
+        // Eight digits are a yyyyMMdd date, not milliseconds into 1970.
+        final millis = cell(time).length == 8 ? null : int.tryParse(cell(time));
         final at = millis == null
             ? DateTime.tryParse(cell(time))
             : millis.abs() <= 8640000000000000
