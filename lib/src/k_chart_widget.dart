@@ -4997,6 +4997,17 @@ class _KChartWidgetState extends State<KChartWidget>
   }
 
   Widget _buildScaleX() {
+    // The strip lies over the date axis. It stops short of the lowest pane's
+    // edge where that edge can be dragged, or it would take the drag.
+    final style = widget.chartStyle;
+    final edgeInReach =
+        widget.resizablePanes &&
+        widget.paneSizeMode != PaneSizeMode.custom &&
+        _resolved.panes.isNotEmpty;
+    final height = edgeInReach
+        ? (style.bottomPadding - style.paneResizeTolerance).clamp(0.0, 20.0)
+        : 20.0;
+
     return Positioned(
       bottom: 0,
       left: 0,
@@ -5015,7 +5026,7 @@ class _KChartWidgetState extends State<KChartWidget>
             mScaleX = mScaleX.clamp(0.5, 2.2);
             setState(() {});
           },
-          child: Container(height: 20, color: Colors.transparent),
+          child: Container(height: height, color: Colors.transparent),
         ),
       ),
     );

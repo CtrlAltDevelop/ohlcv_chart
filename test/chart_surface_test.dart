@@ -196,7 +196,8 @@ void main() {
 
       final after = _painterOf(tester).mSecondaryRectList.single.mRect;
       expect(after.height, greaterThan(before.height));
-    });
+      // Desktop lays the zoom strip over the date axis, just under the edge.
+    }, variant: const TargetPlatformVariant({.android, .macOS}));
 
     testWidgets('a pane cannot be dragged below its minimum', (tester) async {
       await tester.pumpWidget(
